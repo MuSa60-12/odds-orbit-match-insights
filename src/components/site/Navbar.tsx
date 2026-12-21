@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, Crown, Menu } from "lucide-react";
+import { ChevronDown, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { categories, toolsOf, type CategorySlug } from "@/data/site";
@@ -25,7 +25,7 @@ export function Navbar() {
         if (e.key === "Escape") close();
       }}
     >
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <Logo onClick={close} />
 
         <nav
@@ -58,22 +58,6 @@ export function Navbar() {
           <SearchDialog />
           <ThemeToggle />
           <AnalysisTable />
-          <Button asChild size="sm" variant="ghost" className="hidden font-semibold sm:inline-flex">
-            <Link to="/giris" onClick={close}>
-              Giriş
-            </Link>
-          </Button>
-          <Button asChild size="sm" variant="outline" className="hidden font-semibold sm:inline-flex">
-            <Link to="/kayit" onClick={close}>
-              Kayıt Ol
-            </Link>
-          </Button>
-          <Button asChild size="sm" className="ml-1 font-bold">
-            <Link to="/vip" onClick={close}>
-              <Crown /> VIP Ol
-            </Link>
-          </Button>
-
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Menüyü aç">
@@ -96,18 +80,6 @@ export function Navbar() {
                     {c.title}
                   </Link>
                 ))}
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <Button asChild variant="outline">
-                    <Link to="/giris" onClick={() => setMobileOpen(false)}>
-                      Giriş
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline">
-                    <Link to="/kayit" onClick={() => setMobileOpen(false)}>
-                      Kayıt Ol
-                    </Link>
-                  </Button>
-                </div>
               </nav>
             </SheetContent>
           </Sheet>

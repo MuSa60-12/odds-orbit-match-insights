@@ -27,7 +27,7 @@ export function Logo({ onClick }: { onClick?: () => void }) {
       aria-label={`${BRAND} ana sayfa`}
     >
       <LogoMark className="size-8" />
-      <span className="font-display text-2xl font-bold uppercase tracking-wide text-foreground">
+      <span className="font-display text-lg font-bold uppercase tracking-wide text-foreground min-[380px]:text-xl sm:text-2xl">
         Oran<span className="text-brand">Radar</span>
       </span>
     </Link>
