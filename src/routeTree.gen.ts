@@ -22,8 +22,12 @@ import { Route as SporTotoRouteImport } from './routes/spor-toto'
 import { Route as TahminlerRouteImport } from './routes/tahminler'
 import { Route as VipRouteImport } from './routes/vip'
 import { Route as AraclarSlugRouteImport } from './routes/araclar/$slug'
+import { Route as AraclarDusenOranlarRouteImport } from './routes/araclar/dusen-oranlar'
+import { Route as AraclarLigIstatistikleriRouteImport } from './routes/araclar/lig-istatistikleri'
 import { Route as AraclarOranAnaliziYapRouteImport } from './routes/araclar/oran-analizi-yap'
 import { Route as AraclarOranRadariRouteImport } from './routes/araclar/oran-radari'
+import { Route as AraclarTakimIstatistikleriRouteImport } from './routes/araclar/takim-istatistikleri'
+import { Route as AraclarTakimIstatistikleriTakimRouteImport } from './routes/araclar/takim-istatistikleri_.$takim'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -90,6 +94,17 @@ const AraclarSlugRoute = AraclarSlugRouteImport.update({
   path: '/araclar/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AraclarDusenOranlarRoute = AraclarDusenOranlarRouteImport.update({
+  id: '/araclar/dusen-oranlar',
+  path: '/araclar/dusen-oranlar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AraclarLigIstatistikleriRoute =
+  AraclarLigIstatistikleriRouteImport.update({
+    id: '/araclar/lig-istatistikleri',
+    path: '/araclar/lig-istatistikleri',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AraclarOranAnaliziYapRoute = AraclarOranAnaliziYapRouteImport.update({
   id: '/araclar/oran-analizi-yap',
   path: '/araclar/oran-analizi-yap',
@@ -100,6 +115,18 @@ const AraclarOranRadariRoute = AraclarOranRadariRouteImport.update({
   path: '/araclar/oran-radari',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AraclarTakimIstatistikleriRoute =
+  AraclarTakimIstatistikleriRouteImport.update({
+    id: '/araclar/takim-istatistikleri',
+    path: '/araclar/takim-istatistikleri',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AraclarTakimIstatistikleriTakimRoute =
+  AraclarTakimIstatistikleriTakimRouteImport.update({
+    id: '/araclar/takim-istatistikleri_/$takim',
+    path: '/araclar/takim-istatistikleri/$takim',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -115,8 +142,12 @@ export interface FileRoutesByFullPath {
   '/tahminler': typeof TahminlerRoute
   '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
+  '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
+  '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
   '/araclar/oran-radari': typeof AraclarOranRadariRoute
+  '/araclar/takim-istatistikleri': typeof AraclarTakimIstatistikleriRoute
+  '/araclar/takim-istatistikleri/$takim': typeof AraclarTakimIstatistikleriTakimRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -132,8 +163,12 @@ export interface FileRoutesByTo {
   '/tahminler': typeof TahminlerRoute
   '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
+  '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
+  '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
   '/araclar/oran-radari': typeof AraclarOranRadariRoute
+  '/araclar/takim-istatistikleri': typeof AraclarTakimIstatistikleriRoute
+  '/araclar/takim-istatistikleri/$takim': typeof AraclarTakimIstatistikleriTakimRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -150,8 +185,12 @@ export interface FileRoutesById {
   '/tahminler': typeof TahminlerRoute
   '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
+  '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
+  '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
   '/araclar/oran-radari': typeof AraclarOranRadariRoute
+  '/araclar/takim-istatistikleri': typeof AraclarTakimIstatistikleriRoute
+  '/araclar/takim-istatistikleri_/$takim': typeof AraclarTakimIstatistikleriTakimRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -169,8 +208,12 @@ export interface FileRouteTypes {
     | '/tahminler'
     | '/vip'
     | '/araclar/$slug'
+    | '/araclar/dusen-oranlar'
+    | '/araclar/lig-istatistikleri'
     | '/araclar/oran-analizi-yap'
     | '/araclar/oran-radari'
+    | '/araclar/takim-istatistikleri'
+    | '/araclar/takim-istatistikleri/$takim'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -186,8 +229,12 @@ export interface FileRouteTypes {
     | '/tahminler'
     | '/vip'
     | '/araclar/$slug'
+    | '/araclar/dusen-oranlar'
+    | '/araclar/lig-istatistikleri'
     | '/araclar/oran-analizi-yap'
     | '/araclar/oran-radari'
+    | '/araclar/takim-istatistikleri'
+    | '/araclar/takim-istatistikleri/$takim'
   id:
     | '__root__'
     | '/'
@@ -203,8 +250,12 @@ export interface FileRouteTypes {
     | '/tahminler'
     | '/vip'
     | '/araclar/$slug'
+    | '/araclar/dusen-oranlar'
+    | '/araclar/lig-istatistikleri'
     | '/araclar/oran-analizi-yap'
     | '/araclar/oran-radari'
+    | '/araclar/takim-istatistikleri'
+    | '/araclar/takim-istatistikleri_/$takim'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -221,8 +272,12 @@ export interface RootRouteChildren {
   TahminlerRoute: typeof TahminlerRoute
   VipRoute: typeof VipRoute
   AraclarSlugRoute: typeof AraclarSlugRoute
+  AraclarDusenOranlarRoute: typeof AraclarDusenOranlarRoute
+  AraclarLigIstatistikleriRoute: typeof AraclarLigIstatistikleriRoute
   AraclarOranAnaliziYapRoute: typeof AraclarOranAnaliziYapRoute
   AraclarOranRadariRoute: typeof AraclarOranRadariRoute
+  AraclarTakimIstatistikleriRoute: typeof AraclarTakimIstatistikleriRoute
+  AraclarTakimIstatistikleriTakimRoute: typeof AraclarTakimIstatistikleriTakimRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -318,6 +373,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AraclarSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/araclar/dusen-oranlar': {
+      id: '/araclar/dusen-oranlar'
+      path: '/araclar/dusen-oranlar'
+      fullPath: '/araclar/dusen-oranlar'
+      preLoaderRoute: typeof AraclarDusenOranlarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/araclar/lig-istatistikleri': {
+      id: '/araclar/lig-istatistikleri'
+      path: '/araclar/lig-istatistikleri'
+      fullPath: '/araclar/lig-istatistikleri'
+      preLoaderRoute: typeof AraclarLigIstatistikleriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/araclar/oran-analizi-yap': {
       id: '/araclar/oran-analizi-yap'
       path: '/araclar/oran-analizi-yap'
@@ -330,6 +399,20 @@ declare module '@tanstack/react-router' {
       path: '/araclar/oran-radari'
       fullPath: '/araclar/oran-radari'
       preLoaderRoute: typeof AraclarOranRadariRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/araclar/takim-istatistikleri': {
+      id: '/araclar/takim-istatistikleri'
+      path: '/araclar/takim-istatistikleri'
+      fullPath: '/araclar/takim-istatistikleri'
+      preLoaderRoute: typeof AraclarTakimIstatistikleriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/araclar/takim-istatistikleri_/$takim': {
+      id: '/araclar/takim-istatistikleri_/$takim'
+      path: '/araclar/takim-istatistikleri/$takim'
+      fullPath: '/araclar/takim-istatistikleri/$takim'
+      preLoaderRoute: typeof AraclarTakimIstatistikleriTakimRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -349,8 +432,12 @@ const rootRouteChildren: RootRouteChildren = {
   TahminlerRoute: TahminlerRoute,
   VipRoute: VipRoute,
   AraclarSlugRoute: AraclarSlugRoute,
+  AraclarDusenOranlarRoute: AraclarDusenOranlarRoute,
+  AraclarLigIstatistikleriRoute: AraclarLigIstatistikleriRoute,
   AraclarOranAnaliziYapRoute: AraclarOranAnaliziYapRoute,
   AraclarOranRadariRoute: AraclarOranRadariRoute,
+  AraclarTakimIstatistikleriRoute: AraclarTakimIstatistikleriRoute,
+  AraclarTakimIstatistikleriTakimRoute: AraclarTakimIstatistikleriTakimRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

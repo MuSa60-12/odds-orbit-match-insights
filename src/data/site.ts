@@ -8,6 +8,7 @@ import {
   Calculator,
   CalendarDays,
   CircleDot,
+  Flag,
   Gem,
   Grid3x3,
   History,
@@ -20,7 +21,9 @@ import {
   Shield,
   Target,
   Ticket,
+  TrendingDown,
   TrendingUp,
+  Trophy,
   Users,
   Wallet,
   Zap,
@@ -95,6 +98,7 @@ export const tools: Tool[] = [
   { slug: "oran-analizi-yap", title: "Oran Analizi Yap", description: "Market ve açılış oranını girin, geçmişte hangi sonuçlarla bittiğini görün.", tag: "Ücretsiz", category: "oran-analizi", icon: History, featured: true },
   { slug: "acilis-kapanis", title: "Açılış – Kapanış Karşılaştırma", description: "Açılış ve kapanış oranları arasındaki farkı maç maç inceleyin.", tag: "Ücretsiz", category: "oran-analizi", icon: ArrowLeftRight, featured: true },
   { slug: "oran-radari", title: "Oran Radarı", description: "Oranı hareket eden maçları radar skoru ve anomali filtresiyle tarayın.", tag: "Ücretsiz", category: "oran-analizi", icon: TrendingUp, featured: true },
+  { slug: "dusen-oranlar", title: "Düşen Oranlar", description: "Açılıştan bu yana oranı en çok düşen ve yükselen marketler.", tag: "Ücretsiz", category: "oran-analizi", icon: TrendingDown },
   { slug: "benzer-oranli-maclar", title: "Benzer Oranlı Maçlar", description: "Aynı oran kombinasyonuna sahip geçmiş maçların sonuç dağılımı.", tag: "VIP", category: "oran-analizi", icon: Layers },
 
   { slug: "degerli-oran-bulucu", title: "Değerli Oran Bulucu", description: "Geçmiş verilere göre olması gerekenden yüksek kalan oranları bulur.", tag: "VIP", category: "akilli-araclar", icon: Gem, featured: true },
@@ -109,6 +113,8 @@ export const tools: Tool[] = [
 
   { slug: "canli-skorlar", title: "Canlı Skorlar", description: "Devam eden maçların skorları ve anlık oranları.", tag: "Ücretsiz", category: "istatistik-maclar", icon: Radio },
   { slug: "puan-durumlari", title: "Lig Puan Durumları", description: "1.000'den fazla ligin güncel puan tabloları.", tag: "Ücretsiz", category: "istatistik-maclar", icon: ListOrdered },
+  { slug: "lig-istatistikleri", title: "Lig İstatistikleri", description: "Liglerin gol ortalaması, 2.5 üst, KG var ve 1-X-2 dağılımı.", tag: "Ücretsiz", category: "istatistik-maclar", icon: Trophy },
+  { slug: "takim-istatistikleri", title: "Takım İstatistikleri", description: "Takımların galibiyet oranı, formu ve iç saha / deplasman karnesi.", tag: "Ücretsiz", category: "istatistik-maclar", icon: Flag },
   { slug: "takim-karsilastirma", title: "Takım Karşılaştırma", description: "İki takımı aralarındaki maçlar ve istatistiklerle yan yana görün.", tag: "Ücretsiz", category: "istatistik-maclar", icon: Users },
   { slug: "form-analizi", title: "Form Analizi", description: "Takımların son maçlardaki iç saha ve deplasman formu.", tag: "VIP", category: "istatistik-maclar", icon: BarChart3, featured: true },
 
