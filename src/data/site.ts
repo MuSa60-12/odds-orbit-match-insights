@@ -1,6 +1,5 @@
 import {
   Activity,
-  Archive,
   ArrowLeftRight,
   BarChart3,
   BookOpen,
@@ -10,7 +9,6 @@ import {
   CircleDot,
   Flag,
   Gem,
-  Grid3x3,
   History,
   Info,
   Layers,
@@ -20,7 +18,6 @@ import {
   Radio,
   Shield,
   Target,
-  Ticket,
   TrendingDown,
   TrendingUp,
   Trophy,
@@ -66,12 +63,6 @@ export const categories = [
     path: "/tahminler",
     title: "Tahminler",
     description: "Veriye dayalı günlük tahminler ve geçmiş başarı oranlarıyla şeffaf performans takibi.",
-  },
-  {
-    slug: "spor-toto",
-    path: "/spor-toto",
-    title: "Spor Toto",
-    description: "Haftalık program, kolon analizi ve geçmiş hafta sonuçlarıyla Spor Toto rehberiniz.",
   },
   {
     slug: "kesfet",
@@ -122,9 +113,6 @@ export const tools: Tool[] = [
   { slug: "model-tahminleri", title: "Model Tahminleri", description: "İstatistik modelinin olasılık hesaplarıyla detaylı tahminler.", tag: "VIP", category: "tahminler", icon: Brain, featured: true },
   { slug: "tahmin-performansi", title: "Performans", description: "Sistemlerin başarı oranları ve son tahmin sonuçları.", tag: "Ücretsiz", category: "tahminler", icon: Activity },
 
-  { slug: "spor-toto-programi", title: "Spor Toto Programı", description: "Haftanın 15 maçı ve oynanma yüzdeleri.", tag: "Ücretsiz", category: "spor-toto", icon: Ticket },
-  { slug: "kolon-analizi", title: "Kolon Analizi", description: "Kolonlarınızı geçmiş hafta verileriyle karşılaştırın.", tag: "VIP", category: "spor-toto", icon: Grid3x3, featured: true },
-  { slug: "gecmis-sonuclar", title: "Geçmiş Sonuçlar", description: "Önceki haftaların sonuçları ve ikramiye dağılımları.", tag: "Ücretsiz", category: "spor-toto", icon: Archive },
 
   { slug: "rehberler", title: "Blog & Rehberler", description: "Oran okuma ve veri analizi üzerine adım adım yazılar.", tag: "Ücretsiz", category: "kesfet", icon: BookOpen },
   { slug: "sozluk", title: "Terimler Sözlüğü", description: "Handikap, alt/üst, açılış oranı ve diğer terimlerin anlamları.", tag: "Ücretsiz", category: "kesfet", icon: Library },
