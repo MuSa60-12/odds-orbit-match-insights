@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { categories, toolsOf, type CategorySlug } from "@/data/site";
 import { cn } from "@/lib/utils";
+import { AnalysisTable } from "./AnalysisTable";
 import { Logo } from "./Logo";
 import { SearchDialog } from "./SearchDialog";
 import { TagBadge } from "./TagBadge";
@@ -56,6 +57,7 @@ export function Navbar() {
         <div className="ml-auto flex shrink-0 items-center gap-1 xl:ml-0">
           <SearchDialog />
           <ThemeToggle />
+          <AnalysisTable />
           <Button asChild size="sm" variant="ghost" className="hidden font-semibold sm:inline-flex">
             <Link to="/giris" onClick={close}>
               Giriş

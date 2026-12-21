@@ -1,8 +1,5 @@
-import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowDownRight, ArrowUpRight, Check, Plus } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -12,10 +9,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MasaButton } from "@/components/site/MasaButton";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Sparkline } from "@/components/site/Sparkline";
 import { dropFixtures, getDropRows } from "@/data/dropping";
 import { formatOdd, formatPct, pageHead } from "@/data/site";
+import { useAnalysisTable } from "@/hooks/use-analysis-table";
 import {
   DROP_THRESHOLDS,
   dropPct,
@@ -91,7 +90,7 @@ interface Filters {
 function Page() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [table, setTable] = useState<string[]>([]);
+  const table = useAnalysisTable().items;
 
   const current: Filters = {
     gun: search.gun === "dun" ? "dun" : "bugun",
@@ -127,9 +126,21 @@ function Page() {
   });
 
   const cards = [
-    { label: "İki Oranı Da Bulunan Maç", value: String(summary.matches), note: `${dayFixtures} maç içinden` },
-    { label: "% Düşen Market", value: formatShare(summary.droppedPct), note: `${dayRows.length} market içinden` },
-    { label: "% Yükselen Market", value: formatShare(summary.risingPct), note: `${dayRows.length} market içinden` },
+    {
+      label: "İki Oranı Da Bulunan Maç",
+      value: String(summary.matches),
+      note: `${dayFixtures} maç içinden`,
+    },
+    {
+      label: "% Düşen Market",
+      value: formatShare(summary.droppedPct),
+      note: `${dayRows.length} market içinden`,
+    },
+    {
+      label: "% Yükselen Market",
+      value: formatShare(summary.risingPct),
+      note: `${dayRows.length} market içinden`,
+    },
     {
       label: "En Sert Düşüş",
       value: summary.hardest ? formatPct(dropPct(summary.hardest)) : "–",
@@ -138,12 +149,6 @@ function Page() {
         : "Düşüş yok",
     },
   ];
-
-  const toggleTable = (id: string, name: string) => {
-    const has = table.includes(id);
-    setTable(has ? table.filter((x) => x !== id) : [...table, id]);
-    toast(has ? `${name} masadan çıkarıldı` : `${name} masaya eklendi`);
-  };
 
   return (
     <>
@@ -169,7 +174,10 @@ function Page() {
         <div className="mt-8 rounded-2xl border bg-card">
           <div className="grid gap-4 border-b p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-              <Tabs value={current.gun} onValueChange={(v) => update({ gun: v === "dun" ? "dun" : "bugun" })}>
+              <Tabs
+                value={current.gun}
+                onValueChange={(v) => update({ gun: v === "dun" ? "dun" : "bugun" })}
+              >
                 <TabsList className="h-10">
                   {DAYS.map((d) => (
                     <TabsTrigger
@@ -225,10 +233,11 @@ function Page() {
 
           <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs text-muted-foreground sm:px-5">
             <p aria-live="polite">
-              <span className="font-bold text-card-foreground">{rows.length}</span> market listeleniyor
+              <span className="font-bold text-card-foreground">{rows.length}</span> market
+              listeleniyor
             </p>
             <p>
-              Masam: <span className="font-bold text-brand">{table.length}</span> seçim
+              Analiz Masam: <span className="font-bold text-brand">{table.length}</span> seçim
             </p>
           </div>
 
@@ -250,7 +259,10 @@ function Page() {
               <TableBody>
                 {rows.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} className="py-12 text-center text-sm text-muted-foreground">
+                    <TableCell
+                      colSpan={7}
+                      className="py-12 text-center text-sm text-muted-foreground"
+                    >
                       Bu filtrelere uyan market yok.
                     </TableCell>
                   </TableRow>
@@ -258,8 +270,6 @@ function Page() {
                 {rows.map((r) => {
                   const p = dropPct(r);
                   const up = p > 0;
-                  const added = table.includes(r.id);
-                  const name = `${r.home} – ${r.away} ${marketOf(r.market).short}`;
                   return (
                     <TableRow key={r.id}>
                       <TableCell className="pl-5 font-mono tabular-nums text-muted-foreground">
@@ -271,11 +281,17 @@ function Page() {
                         </span>
                         <span className="block text-xs text-muted-foreground">{r.league}</span>
                       </TableCell>
-                      <TableCell className="font-semibold text-brand">{marketOf(r.market).short}</TableCell>
+                      <TableCell className="font-semibold text-brand">
+                        {marketOf(r.market).short}
+                      </TableCell>
                       <TableCell className="text-right font-mono tabular-nums">
-                        <span className="text-muted-foreground line-through">{formatOdd(r.open)}</span>
+                        <span className="text-muted-foreground line-through">
+                          {formatOdd(r.open)}
+                        </span>
                         <span className="mx-1.5 text-muted-foreground">→</span>
-                        <span className="font-bold text-card-foreground">{formatOdd(r.current)}</span>
+                        <span className="font-bold text-card-foreground">
+                          {formatOdd(r.current)}
+                        </span>
                       </TableCell>
                       <TableCell>
                         <Sparkline values={r.series} className="mx-auto" />
@@ -287,22 +303,27 @@ function Page() {
                             up ? "bg-up/15 text-up" : "bg-down/15 text-down",
                           )}
                         >
-                          {up ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
+                          {up ? (
+                            <ArrowUpRight className="size-3.5" />
+                          ) : (
+                            <ArrowDownRight className="size-3.5" />
+                          )}
                           {formatPct(p)}
                         </span>
                       </TableCell>
                       <TableCell className="pr-5 text-right">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={added ? "default" : "outline"}
-                          aria-pressed={added}
-                          aria-label={added ? `${name} masadan çıkar` : `${name} masaya ekle`}
-                          onClick={() => toggleTable(r.id, name)}
-                          className="w-24 font-bold"
-                        >
-                          {added ? <Check /> : <Plus />} {added ? "MASADA" : "MASA"}
-                        </Button>
+                        <MasaButton
+                          item={{
+                            id: r.id,
+                            home: r.home,
+                            away: r.away,
+                            league: r.league,
+                            time: r.time,
+                            market: marketOf(r.market).short,
+                            open: r.open,
+                            current: r.current,
+                          }}
+                        />
                       </TableCell>
                     </TableRow>
                   );
@@ -312,7 +333,8 @@ function Page() {
           </div>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          Güncel oranı henüz gelmeyen maçlar listeye alınmaz. Listelenen maçlar ve oranlar örnek veridir.
+          Güncel oranı henüz gelmeyen maçlar listeye alınmaz. Listelenen maçlar ve oranlar örnek
+          veridir.
         </p>
       </section>
     </>

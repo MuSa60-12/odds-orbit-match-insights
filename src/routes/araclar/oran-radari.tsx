@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Activity, ArrowDownRight, ArrowUpRight, Dna, Flame, ScanSearch, Search, TriangleAlert } from "lucide-react";
+import {
+  Activity,
+  ArrowDownRight,
+  ArrowUpRight,
+  Dna,
+  Flame,
+  ScanSearch,
+  Search,
+  TriangleAlert,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MasaButton } from "@/components/site/MasaButton";
 import { PageHeader } from "@/components/site/PageHeader";
 import { radarMatches } from "@/data/radar";
 import { formatOdd, formatPct, pageHead } from "@/data/site";
@@ -277,7 +287,7 @@ function Page() {
           </div>
 
           <div className="overflow-x-auto border-t">
-            <Table className="min-w-[900px]">
+            <Table className="min-w-[1020px]">
               <TableHeader>
                 <TableRow>
                   <TableHead className="pl-5">Saat</TableHead>
@@ -295,7 +305,10 @@ function Page() {
               <TableBody>
                 {rows.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} className="py-12 text-center text-sm text-muted-foreground">
+                    <TableCell
+                      colSpan={8}
+                      className="py-12 text-center text-sm text-muted-foreground"
+                    >
                       Bu filtrelere uyan maç yok.
                     </TableCell>
                   </TableRow>
@@ -326,9 +339,13 @@ function Page() {
                         {marketOf(m.market).short}
                       </TableCell>
                       <TableCell className="text-right font-mono tabular-nums">
-                        <span className="text-muted-foreground line-through">{formatOdd(m.open)}</span>
+                        <span className="text-muted-foreground line-through">
+                          {formatOdd(m.open)}
+                        </span>
                         <span className="mx-1.5 text-muted-foreground">→</span>
-                        <span className="font-bold text-card-foreground">{formatOdd(m.current)}</span>
+                        <span className="font-bold text-card-foreground">
+                          {formatOdd(m.current)}
+                        </span>
                       </TableCell>
                       <TableCell className="text-center">
                         <span
@@ -337,7 +354,11 @@ function Page() {
                             up ? "bg-up/15 text-up" : "bg-down/15 text-down",
                           )}
                         >
-                          {up ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
+                          {up ? (
+                            <ArrowUpRight className="size-3.5" />
+                          ) : (
+                            <ArrowDownRight className="size-3.5" />
+                          )}
                           {formatPct(pct)}
                         </span>
                       </TableCell>
@@ -353,15 +374,29 @@ function Page() {
                           {m.score}
                         </span>
                       </TableCell>
-                      <TableCell className="pr-5 text-right">
-                        <Button asChild size="sm" variant="outline" className="font-semibold">
-                          <Link
-                            to="/araclar/oran-analizi-yap"
-                            search={{ market: m.market, oran: m.open }}
-                          >
-                            <Dna /> DNA'yı İncele
-                          </Link>
-                        </Button>
+                      <TableCell className="pr-5">
+                        <div className="flex justify-end gap-2">
+                          <MasaButton
+                            item={{
+                              id: m.id,
+                              home: m.home,
+                              away: m.away,
+                              league: m.league,
+                              time: m.time,
+                              market: marketOf(m.market).short,
+                              open: m.open,
+                              current: m.current,
+                            }}
+                          />
+                          <Button asChild size="sm" variant="outline" className="font-semibold">
+                            <Link
+                              to="/araclar/oran-analizi-yap"
+                              search={{ market: m.market, oran: m.open }}
+                            >
+                              <Dna /> DNA'yı İncele
+                            </Link>
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -371,8 +406,8 @@ function Page() {
           </div>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          Radar skoru 0–100 arasındadır; {STRONG_SCORE} ve üzeri güçlü radar, %12 ve üzeri oran değişimi
-          anomali sayılır. Listelenen maçlar örnek veridir.
+          Radar skoru 0–100 arasındadır; {STRONG_SCORE} ve üzeri güçlü radar, %12 ve üzeri oran
+          değişimi anomali sayılır. Listelenen maçlar örnek veridir.
         </p>
       </section>
     </>

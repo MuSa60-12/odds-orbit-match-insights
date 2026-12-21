@@ -1,99 +1,143 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Donut } from "@/components/site/Donut";
 import { PageHeader } from "@/components/site/PageHeader";
+import { systems } from "@/data/performance";
 import { pageHead } from "@/data/site";
+import { formatShare } from "@/lib/format";
+import { overallPerformance, successRate } from "@/lib/performance";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/performans")({
   head: () =>
     pageHead(
-      "Gerçek Performans",
-      "Oran aralıklarının geçmişte gerçekte ne sıklıkla tuttuğunu şeffaf şekilde inceleyin.",
+      "Performans",
+      "Tüm tahmin sistemlerinin genel başarı oranı, kazandı / kaybetti / bekleyen sayıları ve son 20 tahminin sonuçları.",
     ),
   component: Page,
 });
 
-// Örnek veriler
-const rows = [
-  { market: "MS 1", range: "1,50 – 1,80", matches: "14.212", hit: 61.3, implied: 60.6 },
-  { market: "MS 1", range: "1,80 – 2,20", matches: "11.875", hit: 48.9, implied: 50.0 },
-  { market: "MS X", range: "3,00 – 3,60", matches: "22.640", hit: 28.4, implied: 30.3 },
-  { market: "MS 2", range: "2,20 – 3,00", matches: "9.318", hit: 37.2, implied: 38.5 },
-  { market: "2,5 Üst", range: "1,60 – 1,90", matches: "18.054", hit: 57.8, implied: 57.1 },
-  { market: "KG Var", range: "1,60 – 1,90", matches: "16.490", hit: 55.1, implied: 57.1 },
-];
-
-const summary = [
-  { value: "192.061", label: "İncelenen maç" },
-  { value: "%52,4", label: "Ortalama tutma oranı" },
-  { value: "1.014", label: "Kapsanan lig" },
-];
-
-const pct = (n: number) => `%${n.toFixed(1).replace(".", ",")}`;
+const num = (n: number) => n.toLocaleString("tr-TR");
 
 function Page() {
+  const all = overallPerformance(systems);
+  const total = all.won + all.lost + all.pending;
+  const counters = [
+    { label: "Kazandı", value: all.won, tone: "text-up", dot: "bg-up" },
+    { label: "Kaybetti", value: all.lost, tone: "text-down", dot: "bg-down" },
+    { label: "Bekleyen", value: all.pending, tone: "text-muted-foreground", dot: "bg-muted-foreground" },
+  ];
+
   return (
     <>
       <PageHeader
-        eyebrow="Gerçek Performans"
-        title="Oranlar ne diyor, sonuçlar ne gösteriyor?"
-        description="Her oran aralığının geçmiş maçlarda gerçekte kaç kez tuttuğunu, oranın işaret ettiği olasılıkla yan yana görün."
+        eyebrow="Tahminler"
+        title="Performans"
+        description="Sistemlerimizin geçmiş tahminleri gerçekte nasıl sonuçlandı? Kazananı da kaybedeni de olduğu gibi görün."
       >
         <Button asChild size="lg" className="font-bold uppercase tracking-wide">
           <Link to="/oran-analizi">Oran Analizine Başla</Link>
         </Button>
       </PageHeader>
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {summary.map((s) => (
-            <div key={s.label} className="rounded-xl border bg-card p-6">
-              <p className="font-display text-5xl font-bold text-brand">{s.value}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{s.label}</p>
+
+      <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6">
+        <div className="grid gap-8 rounded-2xl border bg-card p-6 shadow-2xl sm:p-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-12">
+          <div>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Genel Başarı Oranı
+            </h2>
+            <p className="mt-1 font-display text-8xl font-bold leading-none text-brand sm:text-9xl">
+              {formatShare(all.rate)}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {systems.length} sistem · {num(total)} tahmin
+            </p>
+          </div>
+          <div className="min-w-0">
+            <div
+              role="img"
+              aria-label={`Kazandı ${num(all.won)}, kaybetti ${num(all.lost)}, bekleyen ${num(all.pending)}`}
+              className="flex h-3 overflow-hidden rounded-full bg-muted"
+            >
+              <span className="bg-up" style={{ width: `${(all.won / total) * 100}%` }} />
+              <span className="bg-down" style={{ width: `${(all.lost / total) * 100}%` }} />
+              <span className="flex-1 bg-muted-foreground/50" />
+            </div>
+            <dl className="mt-6 grid grid-cols-3 gap-3">
+              {counters.map((c) => (
+                <div key={c.label} className="min-w-0 rounded-xl border bg-background/40 p-4">
+                  <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span className={cn("size-2 shrink-0 rounded-full", c.dot)} />
+                    <span className="truncate">{c.label}</span>
+                  </dt>
+                  <dd className={cn("mt-1 font-display text-4xl font-bold sm:text-5xl", c.tone)}>
+                    {num(c.value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-4 text-xs text-muted-foreground">
+              Başarı oranı sonuçlanan tahminler üzerinden hesaplanır; bekleyenler sayılmaz.
+            </p>
+          </div>
+        </div>
+
+        <h2 className="mt-12 font-display text-3xl font-bold text-foreground">Sistemler</h2>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {systems.map((s) => (
+            <div key={s.key} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 rounded-xl border bg-card p-5">
+              <Donut value={successRate(s.won, s.lost)} label={`${s.name} başarı oranı`} />
+              <div className="min-w-0">
+                <h3 className="truncate text-base font-bold text-card-foreground">{s.name}</h3>
+                <p className="text-xs text-muted-foreground">{s.description}</p>
+                <dl className="mt-3 grid gap-1 text-sm">
+                  {[
+                    { label: "Kazandı", value: s.won, tone: "text-up" },
+                    { label: "Kaybetti", value: s.lost, tone: "text-down" },
+                    { label: "Bekleyen", value: s.pending, tone: "text-muted-foreground" },
+                  ].map((x) => (
+                    <div key={x.label} className="flex justify-between gap-3">
+                      <dt className="text-muted-foreground">{x.label}</dt>
+                      <dd className={cn("font-mono font-bold tabular-nums", x.tone)}>{num(x.value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </div>
           ))}
         </div>
-        <div className="mt-8 overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="border-b text-xs uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="px-5 py-3.5 font-semibold">Seçenek</th>
-                <th className="px-5 py-3.5 font-semibold">Oran aralığı</th>
-                <th className="px-5 py-3.5 font-semibold">Maç sayısı</th>
-                <th className="px-5 py-3.5 font-semibold">Oranın olasılığı</th>
-                <th className="px-5 py-3.5 font-semibold">Gerçek tutma</th>
-                <th className="px-5 py-3.5 font-semibold">Fark</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {rows.map((r) => {
-                const diff = r.hit - r.implied;
-                return (
-                  <tr key={r.market + r.range} className="hover:bg-accent/50">
-                    <td className="px-5 py-3.5 font-bold text-card-foreground">{r.market}</td>
-                    <td className="px-5 py-3.5 font-mono tabular-nums">{r.range}</td>
-                    <td className="px-5 py-3.5 font-mono tabular-nums">{r.matches}</td>
-                    <td className="px-5 py-3.5 font-mono tabular-nums text-muted-foreground">
-                      {pct(r.implied)}
-                    </td>
-                    <td className="px-5 py-3.5 font-mono font-bold tabular-nums text-card-foreground">
-                      {pct(r.hit)}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span
-                        className={
-                          "rounded-md px-2 py-1 font-mono text-xs font-bold tabular-nums " +
-                          (diff >= 0 ? "bg-up/15 text-up" : "bg-down/15 text-down")
-                        }
-                      >
-                        {diff >= 0 ? "+" : "−"}
-                        {Math.abs(diff).toFixed(1).replace(".", ",")} puan
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+
+        <h2 className="mt-12 font-display text-3xl font-bold text-foreground">Son 20 tahmin</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Soldan sağa eskiden yeniye; en yeni tahmin sağda.</p>
+        <ul className="mt-5 divide-y rounded-2xl border bg-card">
+          {systems.map((s) => {
+            const hits = s.last.filter(Boolean).length;
+            return (
+              <li key={s.key} className="grid gap-3 px-5 py-4 lg:grid-cols-[220px_minmax(0,1fr)_auto] lg:items-center">
+                <p className="text-sm font-bold text-card-foreground">{s.name}</p>
+                <ol aria-label={`${s.name} son 20 tahmin`} className="flex flex-wrap gap-1.5">
+                  {s.last.map((win, i) => (
+                    <li
+                      key={i}
+                      className={cn(
+                        "flex size-7 items-center justify-center rounded-md",
+                        win ? "bg-up/15 text-up" : "bg-down/15 text-down",
+                      )}
+                    >
+                      {win ? <Check className="size-4" strokeWidth={3} /> : <X className="size-4" strokeWidth={3} />}
+                      <span className="sr-only">{win ? "Kazandı" : "Kaybetti"}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="font-mono text-sm tabular-nums text-muted-foreground">
+                  <span className="font-bold text-card-foreground">{hits}</span> / {s.last.length} kazandı
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-4 text-xs text-muted-foreground">Sistemler ve sonuçlar örnek veridir.</p>
       </section>
     </>
   );

@@ -120,7 +120,7 @@ export const tools: Tool[] = [
 
   { slug: "gunun-tahminleri", title: "Günün Tahminleri", description: "Bugünün maçları için veriye dayalı öne çıkan seçimler.", tag: "Ücretsiz", category: "tahminler", icon: CalendarDays },
   { slug: "model-tahminleri", title: "Model Tahminleri", description: "İstatistik modelinin olasılık hesaplarıyla detaylı tahminler.", tag: "VIP", category: "tahminler", icon: Brain, featured: true },
-  { slug: "tahmin-performansi", title: "Tahmin Performansı", description: "Geçmiş tahminlerin tutma oranlarını şeffaf şekilde inceleyin.", tag: "Ücretsiz", category: "tahminler", icon: Activity },
+  { slug: "tahmin-performansi", title: "Performans", description: "Sistemlerin başarı oranları ve son tahmin sonuçları.", tag: "Ücretsiz", category: "tahminler", icon: Activity },
 
   { slug: "spor-toto-programi", title: "Spor Toto Programı", description: "Haftanın 15 maçı ve oynanma yüzdeleri.", tag: "Ücretsiz", category: "spor-toto", icon: Ticket },
   { slug: "kolon-analizi", title: "Kolon Analizi", description: "Kolonlarınızı geçmiş hafta verileriyle karşılaştırın.", tag: "VIP", category: "spor-toto", icon: Grid3x3, featured: true },
