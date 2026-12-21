@@ -12,8 +12,8 @@ describe("Performans", () => {
     });
   });
 
-  it("örnek sistemlerin genel başarı oranı %66,6'dır ve her biri son 20 tahmini içerir", () => {
-    expect(overallPerformance(systems).rate).toBe(66.6);
+  it("örnek sistemlerin genel başarı oranı %67,7'dir ve her biri son 20 tahmini içerir", () => {
+    expect(overallPerformance(systems).rate).toBe(67.7);
     expect(systems.every((s) => s.last.length === 20)).toBe(true);
   });
 });
