@@ -18,7 +18,6 @@ import { Route as KayitRouteImport } from './routes/kayit'
 import { Route as KesfetRouteImport } from './routes/kesfet'
 import { Route as OranAnaliziRouteImport } from './routes/oran-analizi'
 import { Route as PerformansRouteImport } from './routes/performans'
-import { Route as SporTotoRouteImport } from './routes/spor-toto'
 import { Route as TahminlerRouteImport } from './routes/tahminler'
 import { Route as VipRouteImport } from './routes/vip'
 import { Route as AraclarSlugRouteImport } from './routes/araclar/$slug'
@@ -73,11 +72,6 @@ const OranAnaliziRoute = OranAnaliziRouteImport.update({
 const PerformansRoute = PerformansRouteImport.update({
   id: '/performans',
   path: '/performans',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SporTotoRoute = SporTotoRouteImport.update({
-  id: '/spor-toto',
-  path: '/spor-toto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TahminlerRoute = TahminlerRouteImport.update({
@@ -145,7 +139,6 @@ export interface FileRoutesByFullPath {
   '/kesfet': typeof KesfetRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
-  '/spor-toto': typeof SporTotoRoute
   '/tahminler': typeof TahminlerRoute
   '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
@@ -167,7 +160,6 @@ export interface FileRoutesByTo {
   '/kesfet': typeof KesfetRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
-  '/spor-toto': typeof SporTotoRoute
   '/tahminler': typeof TahminlerRoute
   '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
@@ -190,7 +182,6 @@ export interface FileRoutesById {
   '/kesfet': typeof KesfetRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
-  '/spor-toto': typeof SporTotoRoute
   '/tahminler': typeof TahminlerRoute
   '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
@@ -214,7 +205,6 @@ export interface FileRouteTypes {
     | '/kesfet'
     | '/oran-analizi'
     | '/performans'
-    | '/spor-toto'
     | '/tahminler'
     | '/vip'
     | '/araclar/$slug'
@@ -236,7 +226,6 @@ export interface FileRouteTypes {
     | '/kesfet'
     | '/oran-analizi'
     | '/performans'
-    | '/spor-toto'
     | '/tahminler'
     | '/vip'
     | '/araclar/$slug'
@@ -258,7 +247,6 @@ export interface FileRouteTypes {
     | '/kesfet'
     | '/oran-analizi'
     | '/performans'
-    | '/spor-toto'
     | '/tahminler'
     | '/vip'
     | '/araclar/$slug'
@@ -281,7 +269,6 @@ export interface RootRouteChildren {
   KesfetRoute: typeof KesfetRoute
   OranAnaliziRoute: typeof OranAnaliziRoute
   PerformansRoute: typeof PerformansRoute
-  SporTotoRoute: typeof SporTotoRoute
   TahminlerRoute: typeof TahminlerRoute
   VipRoute: typeof VipRoute
   AraclarSlugRoute: typeof AraclarSlugRoute
@@ -357,13 +344,6 @@ declare module '@tanstack/react-router' {
       path: '/performans'
       fullPath: '/performans'
       preLoaderRoute: typeof PerformansRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/spor-toto': {
-      id: '/spor-toto'
-      path: '/spor-toto'
-      fullPath: '/spor-toto'
-      preLoaderRoute: typeof SporTotoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tahminler': {
@@ -449,7 +429,6 @@ const rootRouteChildren: RootRouteChildren = {
   KesfetRoute: KesfetRoute,
   OranAnaliziRoute: OranAnaliziRoute,
   PerformansRoute: PerformansRoute,
-  SporTotoRoute: SporTotoRoute,
   TahminlerRoute: TahminlerRoute,
   VipRoute: VipRoute,
   AraclarSlugRoute: AraclarSlugRoute,
