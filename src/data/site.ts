@@ -92,9 +92,9 @@ export interface Tool {
 }
 
 export const tools: Tool[] = [
-  { slug: "oran-gecmisi", title: "Oran Geçmişi Sorgula", description: "Girdiğiniz oranın geçmişte hangi sonuçlarla bittiğini görün.", tag: "Ücretsiz", category: "oran-analizi", icon: History, featured: true },
+  { slug: "oran-analizi-yap", title: "Oran Analizi Yap", description: "Market ve açılış oranını girin, geçmişte hangi sonuçlarla bittiğini görün.", tag: "Ücretsiz", category: "oran-analizi", icon: History, featured: true },
   { slug: "acilis-kapanis", title: "Açılış – Kapanış Karşılaştırma", description: "Açılış ve kapanış oranları arasındaki farkı maç maç inceleyin.", tag: "Ücretsiz", category: "oran-analizi", icon: ArrowLeftRight, featured: true },
-  { slug: "oran-hareketleri", title: "Oran Hareketleri", description: "Oranı en hızlı düşen ve yükselen maçları anlık takip edin.", tag: "VIP", category: "oran-analizi", icon: TrendingUp, featured: true },
+  { slug: "oran-radari", title: "Oran Radarı", description: "Oranı hareket eden maçları radar skoru ve anomali filtresiyle tarayın.", tag: "Ücretsiz", category: "oran-analizi", icon: TrendingUp, featured: true },
   { slug: "benzer-oranli-maclar", title: "Benzer Oranlı Maçlar", description: "Aynı oran kombinasyonuna sahip geçmiş maçların sonuç dağılımı.", tag: "VIP", category: "oran-analizi", icon: Layers },
 
   { slug: "degerli-oran-bulucu", title: "Değerli Oran Bulucu", description: "Geçmiş verilere göre olması gerekenden yüksek kalan oranları bulur.", tag: "VIP", category: "akilli-araclar", icon: Gem, featured: true },

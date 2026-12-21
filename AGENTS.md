@@ -33,5 +33,6 @@ use the editor.
 
 - Site content (brand name, menu categories, tools, plans, sample odds) lives in `src/data/site.ts`; pages and the navbar read from it. Why: one place to change menus and copy.
 - Shared site pieces (Navbar, Footer, cards) live in `src/components/site/`; the Navbar and Footer wrap `<Outlet />` in `src/routes/__root.tsx`. Why: every page shares one layout.
-- Each menu category is its own route file rendering `CategoryPage`; tools share the `/araclar/$slug` route. Why: adding a tool needs only a data entry.
+- Each menu category is its own route file rendering `CategoryPage`; tools share the `/araclar/$slug` route, and a tool with a working page gets a static route file `src/routes/araclar/<slug>.tsx` that overrides it. Why: adding a tool needs only a data entry; working tools need their own URL state.
+- Tool logic (filtering, calculations) lives in pure functions in `src/lib/` with tests in `src/test/`; sample datasets live in `src/data/`. Why: rules stay testable apart from the pages.
 - Dark is the default theme (`dark` class on `<html>`); UI copy is Turkish. Why: user's brand direction.

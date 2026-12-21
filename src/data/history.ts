@@ -1,0 +1,64 @@
+import type { HistoricMatch } from "@/lib/odds-analysis";
+
+// Örnek geçmiş maç verisi: sabit tohumla üretilir, her açılışta aynıdır.
+const COUNT = 3000;
+const FACT = [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880];
+
+function mulberry32(seed: number) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const pois = (l: number, k: number) => (Math.exp(-l) * l ** k) / (FACT[k] ?? 1);
+
+function sample(l: number, r: () => number) {
+  const limit = Math.exp(-l);
+  let k = 0;
+  let p = r();
+  while (p > limit) {
+    k++;
+    p *= r();
+  }
+  return k;
+}
+
+const toOdd = (p: number) => Math.max(1.01, Math.round((0.94 / p) * 100) / 100);
+
+let cache: HistoricMatch[] | undefined;
+
+export function getHistory(): HistoricMatch[] {
+  if (cache) return cache;
+  const r = mulberry32(20240817);
+  const out: HistoricMatch[] = [];
+  for (let i = 0; i < COUNT; i++) {
+    const lh = 0.45 + r() * 2.3;
+    const la = 0.4 + r() * 1.9;
+    let p1 = 0;
+    let px = 0;
+    let p2 = 0;
+    let over = 0;
+    let both = 0;
+    for (let h = 0; h < 10; h++) {
+      for (let a = 0; a < 10; a++) {
+        const p = pois(lh, h) * pois(la, a);
+        if (h > a) p1 += p;
+        else if (h === a) px += p;
+        else p2 += p;
+        if (h + a > 2) over += p;
+        if (h > 0 && a > 0) both += p;
+      }
+    }
+    out.push({
+      odds: { ms1: toOdd(p1), msx: toOdd(px), ms2: toOdd(p2), au25: toOdd(over), kg: toOdd(both) },
+      home: sample(lh, r),
+      away: sample(la, r),
+    });
+  }
+  cache = out;
+  return out;
+}

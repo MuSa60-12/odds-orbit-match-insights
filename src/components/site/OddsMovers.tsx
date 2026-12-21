@@ -98,7 +98,7 @@ export function OddsMovers({ limit, live = true }: { limit?: number; live?: bool
       <div className="border-t px-5 py-3">
         <Link
           to="/araclar/$slug"
-          params={{ slug: "oran-hareketleri" }}
+          params={{ slug: "oran-radari" }}
           className="text-sm font-semibold text-brand hover:underline"
         >
           Tüm oran hareketlerini gör →

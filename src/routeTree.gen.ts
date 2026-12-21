@@ -22,6 +22,8 @@ import { Route as SporTotoRouteImport } from './routes/spor-toto'
 import { Route as TahminlerRouteImport } from './routes/tahminler'
 import { Route as VipRouteImport } from './routes/vip'
 import { Route as AraclarSlugRouteImport } from './routes/araclar/$slug'
+import { Route as AraclarOranAnaliziYapRouteImport } from './routes/araclar/oran-analizi-yap'
+import { Route as AraclarOranRadariRouteImport } from './routes/araclar/oran-radari'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +90,16 @@ const AraclarSlugRoute = AraclarSlugRouteImport.update({
   path: '/araclar/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AraclarOranAnaliziYapRoute = AraclarOranAnaliziYapRouteImport.update({
+  id: '/araclar/oran-analizi-yap',
+  path: '/araclar/oran-analizi-yap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AraclarOranRadariRoute = AraclarOranRadariRouteImport.update({
+  id: '/araclar/oran-radari',
+  path: '/araclar/oran-radari',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +115,8 @@ export interface FileRoutesByFullPath {
   '/tahminler': typeof TahminlerRoute
   '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
+  '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
+  '/araclar/oran-radari': typeof AraclarOranRadariRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +132,8 @@ export interface FileRoutesByTo {
   '/tahminler': typeof TahminlerRoute
   '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
+  '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
+  '/araclar/oran-radari': typeof AraclarOranRadariRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +150,8 @@ export interface FileRoutesById {
   '/tahminler': typeof TahminlerRoute
   '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
+  '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
+  '/araclar/oran-radari': typeof AraclarOranRadariRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +169,8 @@ export interface FileRouteTypes {
     | '/tahminler'
     | '/vip'
     | '/araclar/$slug'
+    | '/araclar/oran-analizi-yap'
+    | '/araclar/oran-radari'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +186,8 @@ export interface FileRouteTypes {
     | '/tahminler'
     | '/vip'
     | '/araclar/$slug'
+    | '/araclar/oran-analizi-yap'
+    | '/araclar/oran-radari'
   id:
     | '__root__'
     | '/'
@@ -181,6 +203,8 @@ export interface FileRouteTypes {
     | '/tahminler'
     | '/vip'
     | '/araclar/$slug'
+    | '/araclar/oran-analizi-yap'
+    | '/araclar/oran-radari'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +221,8 @@ export interface RootRouteChildren {
   TahminlerRoute: typeof TahminlerRoute
   VipRoute: typeof VipRoute
   AraclarSlugRoute: typeof AraclarSlugRoute
+  AraclarOranAnaliziYapRoute: typeof AraclarOranAnaliziYapRoute
+  AraclarOranRadariRoute: typeof AraclarOranRadariRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +318,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AraclarSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/araclar/oran-analizi-yap': {
+      id: '/araclar/oran-analizi-yap'
+      path: '/araclar/oran-analizi-yap'
+      fullPath: '/araclar/oran-analizi-yap'
+      preLoaderRoute: typeof AraclarOranAnaliziYapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/araclar/oran-radari': {
+      id: '/araclar/oran-radari'
+      path: '/araclar/oran-radari'
+      fullPath: '/araclar/oran-radari'
+      preLoaderRoute: typeof AraclarOranRadariRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +349,8 @@ const rootRouteChildren: RootRouteChildren = {
   TahminlerRoute: TahminlerRoute,
   VipRoute: VipRoute,
   AraclarSlugRoute: AraclarSlugRoute,
+  AraclarOranAnaliziYapRoute: AraclarOranAnaliziYapRoute,
+  AraclarOranRadariRoute: AraclarOranRadariRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
