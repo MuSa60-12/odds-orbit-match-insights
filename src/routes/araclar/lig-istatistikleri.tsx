@@ -118,7 +118,7 @@ function Page() {
                 { label: "Deplasman (2)", value: overall.awayPct, tone: "text-down" },
               ].map((x) => (
                 <div key={x.label} className="min-w-0">
-                  <p className={cn("font-display text-4xl font-bold", x.tone)}>{formatShare(x.value)}</p>
+                  <p className={cn("font-display text-2xl font-bold sm:text-4xl", x.tone)}>{formatShare(x.value)}</p>
                   <p className="truncate text-xs text-muted-foreground">{x.label}</p>
                 </div>
               ))}
