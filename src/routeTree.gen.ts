@@ -10,33 +10,193 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AkilliAraclarRouteImport } from './routes/akilli-araclar'
+import { Route as BransAnalizleriRouteImport } from './routes/brans-analizleri'
+import { Route as GirisRouteImport } from './routes/giris'
+import { Route as IstatistikMaclarRouteImport } from './routes/istatistik-maclar'
+import { Route as KayitRouteImport } from './routes/kayit'
+import { Route as KesfetRouteImport } from './routes/kesfet'
+import { Route as OranAnaliziRouteImport } from './routes/oran-analizi'
+import { Route as PerformansRouteImport } from './routes/performans'
+import { Route as SporTotoRouteImport } from './routes/spor-toto'
+import { Route as TahminlerRouteImport } from './routes/tahminler'
+import { Route as VipRouteImport } from './routes/vip'
+import { Route as AraclarSlugRouteImport } from './routes/araclar/$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AkilliAraclarRoute = AkilliAraclarRouteImport.update({
+  id: '/akilli-araclar',
+  path: '/akilli-araclar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BransAnalizleriRoute = BransAnalizleriRouteImport.update({
+  id: '/brans-analizleri',
+  path: '/brans-analizleri',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GirisRoute = GirisRouteImport.update({
+  id: '/giris',
+  path: '/giris',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IstatistikMaclarRoute = IstatistikMaclarRouteImport.update({
+  id: '/istatistik-maclar',
+  path: '/istatistik-maclar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KayitRoute = KayitRouteImport.update({
+  id: '/kayit',
+  path: '/kayit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KesfetRoute = KesfetRouteImport.update({
+  id: '/kesfet',
+  path: '/kesfet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OranAnaliziRoute = OranAnaliziRouteImport.update({
+  id: '/oran-analizi',
+  path: '/oran-analizi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PerformansRoute = PerformansRouteImport.update({
+  id: '/performans',
+  path: '/performans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SporTotoRoute = SporTotoRouteImport.update({
+  id: '/spor-toto',
+  path: '/spor-toto',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TahminlerRoute = TahminlerRouteImport.update({
+  id: '/tahminler',
+  path: '/tahminler',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VipRoute = VipRouteImport.update({
+  id: '/vip',
+  path: '/vip',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AraclarSlugRoute = AraclarSlugRouteImport.update({
+  id: '/araclar/$slug',
+  path: '/araclar/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/akilli-araclar': typeof AkilliAraclarRoute
+  '/brans-analizleri': typeof BransAnalizleriRoute
+  '/giris': typeof GirisRoute
+  '/istatistik-maclar': typeof IstatistikMaclarRoute
+  '/kayit': typeof KayitRoute
+  '/kesfet': typeof KesfetRoute
+  '/oran-analizi': typeof OranAnaliziRoute
+  '/performans': typeof PerformansRoute
+  '/spor-toto': typeof SporTotoRoute
+  '/tahminler': typeof TahminlerRoute
+  '/vip': typeof VipRoute
+  '/araclar/$slug': typeof AraclarSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/akilli-araclar': typeof AkilliAraclarRoute
+  '/brans-analizleri': typeof BransAnalizleriRoute
+  '/giris': typeof GirisRoute
+  '/istatistik-maclar': typeof IstatistikMaclarRoute
+  '/kayit': typeof KayitRoute
+  '/kesfet': typeof KesfetRoute
+  '/oran-analizi': typeof OranAnaliziRoute
+  '/performans': typeof PerformansRoute
+  '/spor-toto': typeof SporTotoRoute
+  '/tahminler': typeof TahminlerRoute
+  '/vip': typeof VipRoute
+  '/araclar/$slug': typeof AraclarSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/akilli-araclar': typeof AkilliAraclarRoute
+  '/brans-analizleri': typeof BransAnalizleriRoute
+  '/giris': typeof GirisRoute
+  '/istatistik-maclar': typeof IstatistikMaclarRoute
+  '/kayit': typeof KayitRoute
+  '/kesfet': typeof KesfetRoute
+  '/oran-analizi': typeof OranAnaliziRoute
+  '/performans': typeof PerformansRoute
+  '/spor-toto': typeof SporTotoRoute
+  '/tahminler': typeof TahminlerRoute
+  '/vip': typeof VipRoute
+  '/araclar/$slug': typeof AraclarSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/akilli-araclar'
+    | '/brans-analizleri'
+    | '/giris'
+    | '/istatistik-maclar'
+    | '/kayit'
+    | '/kesfet'
+    | '/oran-analizi'
+    | '/performans'
+    | '/spor-toto'
+    | '/tahminler'
+    | '/vip'
+    | '/araclar/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/akilli-araclar'
+    | '/brans-analizleri'
+    | '/giris'
+    | '/istatistik-maclar'
+    | '/kayit'
+    | '/kesfet'
+    | '/oran-analizi'
+    | '/performans'
+    | '/spor-toto'
+    | '/tahminler'
+    | '/vip'
+    | '/araclar/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/akilli-araclar'
+    | '/brans-analizleri'
+    | '/giris'
+    | '/istatistik-maclar'
+    | '/kayit'
+    | '/kesfet'
+    | '/oran-analizi'
+    | '/performans'
+    | '/spor-toto'
+    | '/tahminler'
+    | '/vip'
+    | '/araclar/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AkilliAraclarRoute: typeof AkilliAraclarRoute
+  BransAnalizleriRoute: typeof BransAnalizleriRoute
+  GirisRoute: typeof GirisRoute
+  IstatistikMaclarRoute: typeof IstatistikMaclarRoute
+  KayitRoute: typeof KayitRoute
+  KesfetRoute: typeof KesfetRoute
+  OranAnaliziRoute: typeof OranAnaliziRoute
+  PerformansRoute: typeof PerformansRoute
+  SporTotoRoute: typeof SporTotoRoute
+  TahminlerRoute: typeof TahminlerRoute
+  VipRoute: typeof VipRoute
+  AraclarSlugRoute: typeof AraclarSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +208,107 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/akilli-araclar': {
+      id: '/akilli-araclar'
+      path: '/akilli-araclar'
+      fullPath: '/akilli-araclar'
+      preLoaderRoute: typeof AkilliAraclarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/brans-analizleri': {
+      id: '/brans-analizleri'
+      path: '/brans-analizleri'
+      fullPath: '/brans-analizleri'
+      preLoaderRoute: typeof BransAnalizleriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/giris': {
+      id: '/giris'
+      path: '/giris'
+      fullPath: '/giris'
+      preLoaderRoute: typeof GirisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/istatistik-maclar': {
+      id: '/istatistik-maclar'
+      path: '/istatistik-maclar'
+      fullPath: '/istatistik-maclar'
+      preLoaderRoute: typeof IstatistikMaclarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kayit': {
+      id: '/kayit'
+      path: '/kayit'
+      fullPath: '/kayit'
+      preLoaderRoute: typeof KayitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kesfet': {
+      id: '/kesfet'
+      path: '/kesfet'
+      fullPath: '/kesfet'
+      preLoaderRoute: typeof KesfetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oran-analizi': {
+      id: '/oran-analizi'
+      path: '/oran-analizi'
+      fullPath: '/oran-analizi'
+      preLoaderRoute: typeof OranAnaliziRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/performans': {
+      id: '/performans'
+      path: '/performans'
+      fullPath: '/performans'
+      preLoaderRoute: typeof PerformansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/spor-toto': {
+      id: '/spor-toto'
+      path: '/spor-toto'
+      fullPath: '/spor-toto'
+      preLoaderRoute: typeof SporTotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tahminler': {
+      id: '/tahminler'
+      path: '/tahminler'
+      fullPath: '/tahminler'
+      preLoaderRoute: typeof TahminlerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vip': {
+      id: '/vip'
+      path: '/vip'
+      fullPath: '/vip'
+      preLoaderRoute: typeof VipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/araclar/$slug': {
+      id: '/araclar/$slug'
+      path: '/araclar/$slug'
+      fullPath: '/araclar/$slug'
+      preLoaderRoute: typeof AraclarSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AkilliAraclarRoute: AkilliAraclarRoute,
+  BransAnalizleriRoute: BransAnalizleriRoute,
+  GirisRoute: GirisRoute,
+  IstatistikMaclarRoute: IstatistikMaclarRoute,
+  KayitRoute: KayitRoute,
+  KesfetRoute: KesfetRoute,
+  OranAnaliziRoute: OranAnaliziRoute,
+  PerformansRoute: PerformansRoute,
+  SporTotoRoute: SporTotoRoute,
+  TahminlerRoute: TahminlerRoute,
+  VipRoute: VipRoute,
+  AraclarSlugRoute: AraclarSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

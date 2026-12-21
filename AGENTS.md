@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Site content (brand name, menu categories, tools, plans, sample odds) lives in `src/data/site.ts`; pages and the navbar read from it. Why: one place to change menus and copy.
+- Shared site pieces (Navbar, Footer, cards) live in `src/components/site/`; the Navbar and Footer wrap `<Outlet />` in `src/routes/__root.tsx`. Why: every page shares one layout.
+- Each menu category is its own route file rendering `CategoryPage`; tools share the `/araclar/$slug` route. Why: adding a tool needs only a data entry.
+- Dark is the default theme (`dark` class on `<html>`); UI copy is Turkish. Why: user's brand direction.
