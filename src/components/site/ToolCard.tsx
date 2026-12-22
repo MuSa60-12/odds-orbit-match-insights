@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import type { Tool } from "@/data/site";
-import { TagBadge } from "./TagBadge";
 
 export function ToolCard({ tool }: { tool: Tool }) {
   const Icon = tool.icon;
@@ -15,7 +14,6 @@ export function ToolCard({ tool }: { tool: Tool }) {
         <span className="flex size-11 items-center justify-center rounded-lg bg-primary/12 text-brand">
           <Icon className="size-5" />
         </span>
-        <TagBadge tag={tool.tag} />
       </div>
       <h3 className="mt-4 text-base font-bold text-card-foreground">{tool.title}</h3>
       <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">

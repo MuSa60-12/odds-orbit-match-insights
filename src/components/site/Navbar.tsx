@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { AnalysisTable } from "./AnalysisTable";
 import { Logo } from "./Logo";
 import { SearchDialog } from "./SearchDialog";
-import { TagBadge } from "./TagBadge";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar() {
@@ -119,7 +118,6 @@ export function Navbar() {
                   <span className="min-w-0">
                     <span className="flex items-center gap-2">
                       <span className="truncate text-sm font-bold">{t.title}</span>
-                      <TagBadge tag={t.tag} />
                     </span>
                     <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
                       {t.description}

@@ -11,7 +11,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { categories, tools } from "@/data/site";
-import { TagBadge } from "./TagBadge";
 
 export function SearchDialog() {
   const [open, setOpen] = useState(false);
@@ -52,7 +51,6 @@ export function SearchDialog() {
               >
                 <t.icon />
                 <span className="flex-1">{t.title}</span>
-                <TagBadge tag={t.tag} />
               </CommandItem>
             ))}
           </CommandGroup>
