@@ -27,7 +27,6 @@ import {
 
 export const BRAND = "OranRadar";
 
-export type Tag = "Ücretsiz" | "VIP";
 
 export const categories = [
   {
@@ -77,42 +76,41 @@ export interface Tool {
   slug: string;
   title: string;
   description: string;
-  tag: Tag;
   category: CategorySlug;
   icon: LucideIcon;
   featured?: boolean;
 }
 
 export const tools: Tool[] = [
-  { slug: "oran-analizi-yap", title: "Oran Analizi Yap", description: "Market ve açılış oranını girin, geçmişte hangi sonuçlarla bittiğini görün.", tag: "Ücretsiz", category: "oran-analizi", icon: History, featured: true },
-  { slug: "acilis-kapanis", title: "Açılış – Kapanış Karşılaştırma", description: "Açılış ve kapanış oranları arasındaki farkı maç maç inceleyin.", tag: "Ücretsiz", category: "oran-analizi", icon: ArrowLeftRight, featured: true },
-  { slug: "oran-radari", title: "Oran Radarı", description: "Oranı hareket eden maçları radar skoru ve anomali filtresiyle tarayın.", tag: "Ücretsiz", category: "oran-analizi", icon: TrendingUp, featured: true },
-  { slug: "dusen-oranlar", title: "Düşen Oranlar", description: "Açılıştan bu yana oranı en çok düşen ve yükselen marketler.", tag: "Ücretsiz", category: "oran-analizi", icon: TrendingDown },
-  { slug: "benzer-oranli-maclar", title: "Benzer Oranlı Maçlar", description: "Aynı oran kombinasyonuna sahip geçmiş maçların sonuç dağılımı.", tag: "VIP", category: "oran-analizi", icon: Layers },
+  { slug: "oran-analizi-yap", title: "Oran Analizi Yap", description: "Market ve açılış oranını girin, geçmişte hangi sonuçlarla bittiğini görün.", category: "oran-analizi", icon: History, featured: true },
+  { slug: "acilis-kapanis", title: "Açılış – Kapanış Karşılaştırma", description: "Açılış ve kapanış oranları arasındaki farkı maç maç inceleyin.", category: "oran-analizi", icon: ArrowLeftRight, featured: true },
+  { slug: "oran-radari", title: "Oran Radarı", description: "Oranı hareket eden maçları radar skoru ve anomali filtresiyle tarayın.", category: "oran-analizi", icon: TrendingUp, featured: true },
+  { slug: "dusen-oranlar", title: "Düşen Oranlar", description: "Açılıştan bu yana oranı en çok düşen ve yükselen marketler.", category: "oran-analizi", icon: TrendingDown },
+  { slug: "benzer-oranli-maclar", title: "Benzer Oranlı Maçlar", description: "Aynı oran kombinasyonuna sahip geçmiş maçların sonuç dağılımı.", category: "oran-analizi", icon: Layers },
 
-  { slug: "degerli-oran-bulucu", title: "Değerli Oran Bulucu", description: "Geçmiş verilere göre olması gerekenden yüksek kalan oranları bulur.", tag: "VIP", category: "akilli-araclar", icon: Gem, featured: true },
-  { slug: "kupon-simulatoru", title: "Kupon Simülatörü", description: "Kuponunuzu geçmiş verilerle sınayın, olası sonuçları görün.", tag: "Ücretsiz", category: "akilli-araclar", icon: Calculator, featured: true },
-  { slug: "kasa-yonetimi", title: "Kasa Yönetimi Hesaplayıcı", description: "Bütçenize uygun maç başı tutarı hesaplayın.", tag: "Ücretsiz", category: "akilli-araclar", icon: Wallet },
-  { slug: "surpriz-radari", title: "Sürpriz Radarı", description: "Favorinin zorlanabileceği maçları veriyle işaretler.", tag: "VIP", category: "akilli-araclar", icon: Radar },
+  { slug: "degerli-oran-bulucu", title: "Değerli Oran Bulucu", description: "Geçmiş verilere göre olması gerekenden yüksek kalan oranları bulur.", category: "akilli-araclar", icon: Gem, featured: true },
+  { slug: "kupon-simulatoru", title: "Kupon Simülatörü", description: "Kuponunuzu geçmiş verilerle sınayın, olası sonuçları görün.", category: "akilli-araclar", icon: Calculator, featured: true },
+  { slug: "kasa-yonetimi", title: "Kasa Yönetimi Hesaplayıcı", description: "Bütçenize uygun maç başı tutarı hesaplayın.", category: "akilli-araclar", icon: Wallet },
+  { slug: "surpriz-radari", title: "Sürpriz Radarı", description: "Favorinin zorlanabileceği maçları veriyle işaretler.", category: "akilli-araclar", icon: Radar },
 
-  { slug: "futbol-analizi", title: "Futbol Analizi", description: "Lig, takım ve maç bazında futbol oran istatistikleri.", tag: "Ücretsiz", category: "brans-analizleri", icon: CircleDot },
-  { slug: "basketbol-analizi", title: "Basketbol Analizi", description: "Handikap ve toplam sayı oranlarının geçmiş performansı.", tag: "Ücretsiz", category: "brans-analizleri", icon: Target },
+  { slug: "futbol-analizi", title: "Futbol Analizi", description: "Lig, takım ve maç bazında futbol oran istatistikleri.", category: "brans-analizleri", icon: CircleDot },
+  { slug: "basketbol-analizi", title: "Basketbol Analizi", description: "Handikap ve toplam sayı oranlarının geçmiş performansı.", category: "brans-analizleri", icon: Target },
 
-  { slug: "canli-skorlar", title: "Canlı Skorlar", description: "Devam eden maçların skorları ve anlık oranları.", tag: "Ücretsiz", category: "istatistik-maclar", icon: Radio },
-  { slug: "puan-durumlari", title: "Lig Puan Durumları", description: "1.000'den fazla ligin güncel puan tabloları.", tag: "Ücretsiz", category: "istatistik-maclar", icon: ListOrdered },
-  { slug: "lig-istatistikleri", title: "Lig İstatistikleri", description: "Liglerin gol ortalaması, 2.5 üst, KG var ve 1-X-2 dağılımı.", tag: "Ücretsiz", category: "istatistik-maclar", icon: Trophy },
-  { slug: "takim-istatistikleri", title: "Takım İstatistikleri", description: "Takımların galibiyet oranı, formu ve iç saha / deplasman karnesi.", tag: "Ücretsiz", category: "istatistik-maclar", icon: Flag },
-  { slug: "takim-karsilastirma", title: "Takım Karşılaştırma", description: "İki takımı aralarındaki maçlar ve istatistiklerle yan yana görün.", tag: "Ücretsiz", category: "istatistik-maclar", icon: Users },
-  { slug: "form-analizi", title: "Form Analizi", description: "Takımların son maçlardaki iç saha ve deplasman formu.", tag: "VIP", category: "istatistik-maclar", icon: BarChart3, featured: true },
+  { slug: "canli-skorlar", title: "Canlı Skorlar", description: "Devam eden maçların skorları ve anlık oranları.", category: "istatistik-maclar", icon: Radio },
+  { slug: "puan-durumlari", title: "Lig Puan Durumları", description: "1.000'den fazla ligin güncel puan tabloları.", category: "istatistik-maclar", icon: ListOrdered },
+  { slug: "lig-istatistikleri", title: "Lig İstatistikleri", description: "Liglerin gol ortalaması, 2.5 üst, KG var ve 1-X-2 dağılımı.", category: "istatistik-maclar", icon: Trophy },
+  { slug: "takim-istatistikleri", title: "Takım İstatistikleri", description: "Takımların galibiyet oranı, formu ve iç saha / deplasman karnesi.", category: "istatistik-maclar", icon: Flag },
+  { slug: "takim-karsilastirma", title: "Takım Karşılaştırma", description: "İki takımı aralarındaki maçlar ve istatistiklerle yan yana görün.", category: "istatistik-maclar", icon: Users },
+  { slug: "form-analizi", title: "Form Analizi", description: "Takımların son maçlardaki iç saha ve deplasman formu.", category: "istatistik-maclar", icon: BarChart3, featured: true },
 
-  { slug: "gunun-tahminleri", title: "Günün Tahminleri", description: "Bugünün maçları için veriye dayalı öne çıkan seçimler.", tag: "Ücretsiz", category: "tahminler", icon: CalendarDays },
-  { slug: "model-tahminleri", title: "Model Tahminleri", description: "İstatistik modelinin olasılık hesaplarıyla detaylı tahminler.", tag: "VIP", category: "tahminler", icon: Brain, featured: true },
-  { slug: "tahmin-performansi", title: "Performans", description: "Sistemlerin başarı oranları ve son tahmin sonuçları.", tag: "Ücretsiz", category: "tahminler", icon: Activity },
+  { slug: "gunun-tahminleri", title: "Günün Tahminleri", description: "Bugünün maçları için veriye dayalı öne çıkan seçimler.", category: "tahminler", icon: CalendarDays },
+  { slug: "model-tahminleri", title: "Model Tahminleri", description: "İstatistik modelinin olasılık hesaplarıyla detaylı tahminler.", category: "tahminler", icon: Brain, featured: true },
+  { slug: "tahmin-performansi", title: "Performans", description: "Sistemlerin başarı oranları ve son tahmin sonuçları.", category: "tahminler", icon: Activity },
 
 
-  { slug: "rehberler", title: "Blog & Rehberler", description: "Oran okuma ve veri analizi üzerine adım adım yazılar.", tag: "Ücretsiz", category: "kesfet", icon: BookOpen },
-  { slug: "sozluk", title: "Terimler Sözlüğü", description: "Handikap, alt/üst, açılış oranı ve diğer terimlerin anlamları.", tag: "Ücretsiz", category: "kesfet", icon: Library },
-  { slug: "sss", title: "Sık Sorulan Sorular", description: "Üyelik, veriler ve araçlar hakkında merak edilenler.", tag: "Ücretsiz", category: "kesfet", icon: Info },
+  { slug: "rehberler", title: "Blog & Rehberler", description: "Oran okuma ve veri analizi üzerine adım adım yazılar.", category: "kesfet", icon: BookOpen },
+  { slug: "sozluk", title: "Terimler Sözlüğü", description: "Handikap, alt/üst, açılış oranı ve diğer terimlerin anlamları.", category: "kesfet", icon: Library },
+  { slug: "sss", title: "Sık Sorulan Sorular", description: "Üyelik, veriler ve araçlar hakkında merak edilenler.", category: "kesfet", icon: Info },
 ];
 
 export const featuredTools = tools.filter((t) => t.featured);
@@ -196,30 +194,3 @@ export const stats = [
   { value: "2024+", label: "Veri Geçmişi" },
 ] as const;
 
-// Örnek paketler ve fiyatlar
-export const plans = [
-  {
-    name: "Aylık",
-    price: "249",
-    period: "/ ay",
-    note: "Denemek isteyenler için",
-    features: ["Tüm VIP analiz araçları", "Oran hareketi bildirimleri", "Günlük model tahminleri", "Reklamsız kullanım"],
-    popular: false,
-  },
-  {
-    name: "3 Aylık",
-    price: "599",
-    period: "/ 3 ay",
-    note: "En çok tercih edilen",
-    features: ["Aylık paketteki her şey", "Değerli Oran Bulucu", "Kolon Analizi ve Sürpriz Radarı", "Öncelikli destek"],
-    popular: true,
-  },
-  {
-    name: "Yıllık",
-    price: "1.999",
-    period: "/ yıl",
-    note: "En avantajlı fiyat",
-    features: ["3 Aylık paketteki her şey", "Sınırsız geçmiş veri sorgusu", "Veri dışa aktarma", "Yeni araçlara erken erişim"],
-    popular: false,
-  },
-] as const;
