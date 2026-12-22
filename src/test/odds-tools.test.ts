@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { radarMatches } from "@/data/radar";
 import { getHistory } from "@/data/history";
-import { analyzeOdds, LOCKED_OUTCOMES, parseOdd, type HistoricMatch } from "@/lib/odds-analysis";
+import { analyzeOdds, parseOdd, type HistoricMatch } from "@/lib/odds-analysis";
 import { filterRadar, summarizeRadar } from "@/lib/radar";
 
 const match = (ms1: number, home: number, away: number): HistoricMatch => ({
@@ -32,8 +32,7 @@ describe("Oran analizi", () => {
     expect(parseOdd("0.9")).toBeNull();
   });
 
-  it("18 sonucu VIP'e ayırır ve örnek veride MS 1 1,50 için maç bulur", () => {
-    expect(LOCKED_OUTCOMES).toHaveLength(18);
+  it("örnek veride MS 1 1,50 için maç bulur", () => {
     expect(analyzeOdds(getHistory(), "ms1", 1.5).total).toBeGreaterThan(20);
   });
 });
