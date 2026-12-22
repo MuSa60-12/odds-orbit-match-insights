@@ -46,13 +46,6 @@ const OUTCOMES: { key: string; label: string; market?: MarketKey; hit: (m: Histo
   { key: "kgvar", label: "KG Var", market: "kg", hit: (m) => m.home > 0 && m.away > 0 },
 ];
 
-/** Yalnızca VIP üyelere açık sonuç satırları. */
-export const LOCKED_OUTCOMES = [
-  "KG Yok", "1,5 Üst", "3,5 Üst", "Çifte Şans 1X", "Çifte Şans 12", "Çifte Şans X2",
-  "İY 1", "İY X", "İY 2", "İY 0,5 Üst", "İY 1,5 Üst", "İY/MS 1/1",
-  "İY/MS X/1", "İY/MS X/X", "İY/MS 2/2", "Toplam Gol 0-1", "Toplam Gol 2-3", "Toplam Gol 4+",
-] as const;
-
 export interface OutcomeRow {
   key: string;
   label: string;
