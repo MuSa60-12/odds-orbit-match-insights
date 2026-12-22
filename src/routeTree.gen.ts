@@ -12,14 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AkilliAraclarRouteImport } from './routes/akilli-araclar'
 import { Route as BransAnalizleriRouteImport } from './routes/brans-analizleri'
-import { Route as GirisRouteImport } from './routes/giris'
 import { Route as IstatistikMaclarRouteImport } from './routes/istatistik-maclar'
-import { Route as KayitRouteImport } from './routes/kayit'
 import { Route as KesfetRouteImport } from './routes/kesfet'
 import { Route as OranAnaliziRouteImport } from './routes/oran-analizi'
 import { Route as PerformansRouteImport } from './routes/performans'
 import { Route as TahminlerRouteImport } from './routes/tahminler'
-import { Route as VipRouteImport } from './routes/vip'
 import { Route as AraclarSlugRouteImport } from './routes/araclar/$slug'
 import { Route as AraclarDusenOranlarRouteImport } from './routes/araclar/dusen-oranlar'
 import { Route as AraclarLigIstatistikleriRouteImport } from './routes/araclar/lig-istatistikleri'
@@ -44,19 +41,9 @@ const BransAnalizleriRoute = BransAnalizleriRouteImport.update({
   path: '/brans-analizleri',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GirisRoute = GirisRouteImport.update({
-  id: '/giris',
-  path: '/giris',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IstatistikMaclarRoute = IstatistikMaclarRouteImport.update({
   id: '/istatistik-maclar',
   path: '/istatistik-maclar',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const KayitRoute = KayitRouteImport.update({
-  id: '/kayit',
-  path: '/kayit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KesfetRoute = KesfetRouteImport.update({
@@ -77,11 +64,6 @@ const PerformansRoute = PerformansRouteImport.update({
 const TahminlerRoute = TahminlerRouteImport.update({
   id: '/tahminler',
   path: '/tahminler',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VipRoute = VipRouteImport.update({
-  id: '/vip',
-  path: '/vip',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AraclarSlugRoute = AraclarSlugRouteImport.update({
@@ -133,14 +115,11 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/akilli-araclar': typeof AkilliAraclarRoute
   '/brans-analizleri': typeof BransAnalizleriRoute
-  '/giris': typeof GirisRoute
   '/istatistik-maclar': typeof IstatistikMaclarRoute
-  '/kayit': typeof KayitRoute
   '/kesfet': typeof KesfetRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
   '/tahminler': typeof TahminlerRoute
-  '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
@@ -154,14 +133,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/akilli-araclar': typeof AkilliAraclarRoute
   '/brans-analizleri': typeof BransAnalizleriRoute
-  '/giris': typeof GirisRoute
   '/istatistik-maclar': typeof IstatistikMaclarRoute
-  '/kayit': typeof KayitRoute
   '/kesfet': typeof KesfetRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
   '/tahminler': typeof TahminlerRoute
-  '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
@@ -176,14 +152,11 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/akilli-araclar': typeof AkilliAraclarRoute
   '/brans-analizleri': typeof BransAnalizleriRoute
-  '/giris': typeof GirisRoute
   '/istatistik-maclar': typeof IstatistikMaclarRoute
-  '/kayit': typeof KayitRoute
   '/kesfet': typeof KesfetRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
   '/tahminler': typeof TahminlerRoute
-  '/vip': typeof VipRoute
   '/araclar/$slug': typeof AraclarSlugRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
@@ -199,14 +172,11 @@ export interface FileRouteTypes {
     | '/'
     | '/akilli-araclar'
     | '/brans-analizleri'
-    | '/giris'
     | '/istatistik-maclar'
-    | '/kayit'
     | '/kesfet'
     | '/oran-analizi'
     | '/performans'
     | '/tahminler'
-    | '/vip'
     | '/araclar/$slug'
     | '/araclar/dusen-oranlar'
     | '/araclar/lig-istatistikleri'
@@ -220,14 +190,11 @@ export interface FileRouteTypes {
     | '/'
     | '/akilli-araclar'
     | '/brans-analizleri'
-    | '/giris'
     | '/istatistik-maclar'
-    | '/kayit'
     | '/kesfet'
     | '/oran-analizi'
     | '/performans'
     | '/tahminler'
-    | '/vip'
     | '/araclar/$slug'
     | '/araclar/dusen-oranlar'
     | '/araclar/lig-istatistikleri'
@@ -241,14 +208,11 @@ export interface FileRouteTypes {
     | '/'
     | '/akilli-araclar'
     | '/brans-analizleri'
-    | '/giris'
     | '/istatistik-maclar'
-    | '/kayit'
     | '/kesfet'
     | '/oran-analizi'
     | '/performans'
     | '/tahminler'
-    | '/vip'
     | '/araclar/$slug'
     | '/araclar/dusen-oranlar'
     | '/araclar/lig-istatistikleri'
@@ -263,14 +227,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AkilliAraclarRoute: typeof AkilliAraclarRoute
   BransAnalizleriRoute: typeof BransAnalizleriRoute
-  GirisRoute: typeof GirisRoute
   IstatistikMaclarRoute: typeof IstatistikMaclarRoute
-  KayitRoute: typeof KayitRoute
   KesfetRoute: typeof KesfetRoute
   OranAnaliziRoute: typeof OranAnaliziRoute
   PerformansRoute: typeof PerformansRoute
   TahminlerRoute: typeof TahminlerRoute
-  VipRoute: typeof VipRoute
   AraclarSlugRoute: typeof AraclarSlugRoute
   AraclarDusenOranlarRoute: typeof AraclarDusenOranlarRoute
   AraclarLigIstatistikleriRoute: typeof AraclarLigIstatistikleriRoute
@@ -304,25 +265,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BransAnalizleriRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/giris': {
-      id: '/giris'
-      path: '/giris'
-      fullPath: '/giris'
-      preLoaderRoute: typeof GirisRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/istatistik-maclar': {
       id: '/istatistik-maclar'
       path: '/istatistik-maclar'
       fullPath: '/istatistik-maclar'
       preLoaderRoute: typeof IstatistikMaclarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/kayit': {
-      id: '/kayit'
-      path: '/kayit'
-      fullPath: '/kayit'
-      preLoaderRoute: typeof KayitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kesfet': {
@@ -351,13 +298,6 @@ declare module '@tanstack/react-router' {
       path: '/tahminler'
       fullPath: '/tahminler'
       preLoaderRoute: typeof TahminlerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vip': {
-      id: '/vip'
-      path: '/vip'
-      fullPath: '/vip'
-      preLoaderRoute: typeof VipRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/araclar/$slug': {
@@ -423,14 +363,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AkilliAraclarRoute: AkilliAraclarRoute,
   BransAnalizleriRoute: BransAnalizleriRoute,
-  GirisRoute: GirisRoute,
   IstatistikMaclarRoute: IstatistikMaclarRoute,
-  KayitRoute: KayitRoute,
   KesfetRoute: KesfetRoute,
   OranAnaliziRoute: OranAnaliziRoute,
   PerformansRoute: PerformansRoute,
   TahminlerRoute: TahminlerRoute,
-  VipRoute: VipRoute,
   AraclarSlugRoute: AraclarSlugRoute,
   AraclarDusenOranlarRoute: AraclarDusenOranlarRoute,
   AraclarLigIstatistikleriRoute: AraclarLigIstatistikleriRoute,
