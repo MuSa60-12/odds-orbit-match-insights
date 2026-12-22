@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BarChart3, Crown, MousePointerClick, Search } from "lucide-react";
+import { ArrowRight, BarChart3, MousePointerClick, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OddsMovers } from "@/components/site/OddsMovers";
-import { Pricing } from "@/components/site/Pricing";
 import { ToolCard } from "@/components/site/ToolCard";
 import { BRAND, featuredTools, stats } from "@/data/site";
 
@@ -136,23 +135,6 @@ function Index() {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-brand">
-            <Crown className="size-3.5" /> VIP Üyelik
-          </p>
-          <h2 className="mt-2 font-display text-4xl font-bold text-foreground sm:text-5xl">
-            Size uygun paketi seçin
-          </h2>
-          <p className="mt-3 text-muted-foreground">
-            Ücretsiz araçlarla başlayın, hazır olduğunuzda tüm analizlerin kilidini açın.
-          </p>
-        </div>
-        <div className="mt-14">
-          <Pricing />
         </div>
       </section>
     </>
