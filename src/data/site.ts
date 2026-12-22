@@ -16,14 +16,12 @@ import {
   ListOrdered,
   Radar,
   Radio,
-  Shield,
   Target,
   TrendingDown,
   TrendingUp,
   Trophy,
   Users,
   Wallet,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
 
@@ -50,7 +48,7 @@ export const categories = [
     slug: "brans-analizleri",
     path: "/brans-analizleri",
     title: "Branş Analizleri",
-    description: "Futbol, basketbol, tenis ve voleybol için branşa özel oran ve istatistik analizleri.",
+    description: "Futbol ve basketbol için branşa özel oran ve istatistik analizleri.",
   },
   {
     slug: "istatistik-maclar",
@@ -99,8 +97,6 @@ export const tools: Tool[] = [
 
   { slug: "futbol-analizi", title: "Futbol Analizi", description: "Lig, takım ve maç bazında futbol oran istatistikleri.", tag: "Ücretsiz", category: "brans-analizleri", icon: CircleDot },
   { slug: "basketbol-analizi", title: "Basketbol Analizi", description: "Handikap ve toplam sayı oranlarının geçmiş performansı.", tag: "Ücretsiz", category: "brans-analizleri", icon: Target },
-  { slug: "tenis-analizi", title: "Tenis Analizi", description: "Zemin ve turnuva bazında oyuncu oran analizleri.", tag: "VIP", category: "brans-analizleri", icon: Zap },
-  { slug: "voleybol-analizi", title: "Voleybol Analizi", description: "Set bahisleri ve maç sonucu oranlarında geçmiş veriler.", tag: "VIP", category: "brans-analizleri", icon: Shield },
 
   { slug: "canli-skorlar", title: "Canlı Skorlar", description: "Devam eden maçların skorları ve anlık oranları.", tag: "Ücretsiz", category: "istatistik-maclar", icon: Radio },
   { slug: "puan-durumlari", title: "Lig Puan Durumları", description: "1.000'den fazla ligin güncel puan tabloları.", tag: "Ücretsiz", category: "istatistik-maclar", icon: ListOrdered },
