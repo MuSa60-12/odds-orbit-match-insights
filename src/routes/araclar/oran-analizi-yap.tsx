@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Crown, Lock, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,7 +17,6 @@ import { formatOdd, pageHead } from "@/data/site";
 import {
   analyzeOdds,
   isMarketKey,
-  LOCKED_OUTCOMES,
   MARKETS,
   marketOf,
   MAX_ODD,
@@ -44,7 +43,6 @@ export const Route = createFileRoute("/araclar/oran-analizi-yap")({
   component: Page,
 });
 
-const LOCKED_PREVIEW = [62, 38, 81];
 
 function Page() {
   const search = Route.useSearch();
@@ -186,36 +184,6 @@ function Page() {
                       </li>
                     ))}
                   </ul>
-                  <ul className="divide-y border-t" aria-hidden>
-                    {LOCKED_OUTCOMES.slice(0, LOCKED_PREVIEW.length).map((label, i) => (
-                      <li
-                        key={label}
-                        className="grid grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-4 px-5 py-3.5 opacity-60 sm:px-6"
-                      >
-                        <span className="truncate text-sm font-bold text-muted-foreground">{label}</span>
-                        <div className="h-2.5 overflow-hidden rounded-full bg-muted blur-[3px]">
-                          <div
-                            className="h-full rounded-full bg-primary"
-                            style={{ width: `${LOCKED_PREVIEW[i] ?? 50}%` }}
-                          />
-                        </div>
-                        <span className="flex w-24 justify-end text-muted-foreground">
-                          <Lock className="size-4" />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="grid grid-cols-1 items-center gap-4 border-t bg-primary/8 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-6">
-                    <p className="flex min-w-0 items-center gap-2 text-sm font-bold text-card-foreground">
-                      <Lock className="size-4 shrink-0 text-brand" />
-                      {LOCKED_OUTCOMES.length} sonuç daha VIP'te
-                    </p>
-                    <Button asChild className="font-bold uppercase tracking-wide">
-                      <Link to="/vip">
-                        <Crown /> VIP Ol
-                      </Link>
-                    </Button>
-                  </div>
                 </>
               )}
             </div>
