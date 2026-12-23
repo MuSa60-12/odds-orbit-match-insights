@@ -78,9 +78,9 @@ function Page() {
         ) : (
           <>
             <p className="mb-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-              Örnek görünüm
+              Bu araç henüz hazır değil. Güncel oran hareketleri:
             </p>
-            <OddsMovers live />
+            <OddsMovers />
           </>
         )}
       </section>
