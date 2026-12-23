@@ -3,11 +3,12 @@ import { ArrowRight, BarChart3, MousePointerClick, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OddsMovers } from "@/components/site/OddsMovers";
 import { ToolCard } from "@/components/site/ToolCard";
-import { BRAND, featuredTools, stats } from "@/data/site";
+import { BRAND, featuredTools } from "@/data/site";
+import { useSummary } from "@/lib/real-data";
 
 const title = `${BRAND} | Spor İstatistikleri ve Oran Analiz Platformu`;
 const description =
-  "192.000'den fazla maçın oran verisiyle bir oranın geçmişte nasıl sonuçlandığını görün. Oran analizi, akıllı araçlar ve tahminler.";
+  "Maç ve oran arşiviyle bir oranın geçmişte nasıl sonuçlandığını görün. Oran analizi, akıllı araçlar ve tahminler.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -42,6 +43,14 @@ const steps = [
 ];
 
 function Index() {
+  const { data } = useSummary();
+  const n = (v: number | undefined) => v?.toLocaleString("tr-TR") ?? "–";
+  const stats = [
+    { value: n(data?.mac), label: "Maç" },
+    { value: n(data?.acilis), label: "Açılış Oranı" },
+    { value: n(data?.lig), label: "Lig" },
+    { value: data?.ilk_yil ? `${data.ilk_yil}+` : "–", label: "Veri Geçmişi" },
+  ];
   return (
     <>
       <section className="hero-backdrop border-b">
