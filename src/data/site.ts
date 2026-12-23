@@ -157,17 +157,6 @@ export interface Mover {
   current: number;
 }
 
-// Örnek veriler
-export const initialMovers: Mover[] = [
-  { id: "m1", home: "Galatasaray", away: "Trabzonspor", league: "Süper Lig", time: "20:00", market: "MS 1", open: 1.95, current: 1.62 },
-  { id: "m2", home: "Arsenal", away: "Newcastle", league: "Premier Lig", time: "22:45", market: "MS 2", open: 4.2, current: 5.1 },
-  { id: "m3", home: "Real Madrid", away: "Sevilla", league: "La Liga", time: "23:00", market: "2,5 Üst", open: 1.7, current: 1.48 },
-  { id: "m4", home: "Fenerbahçe", away: "Başakşehir", league: "Süper Lig", time: "19:00", market: "MS X", open: 3.9, current: 4.45 },
-  { id: "m5", home: "Inter", away: "Atalanta", league: "Serie A", time: "22:45", market: "KG Var", open: 1.85, current: 1.66 },
-  { id: "m6", home: "Dortmund", away: "Leipzig", league: "Bundesliga", time: "20:30", market: "MS 1", open: 2.3, current: 2.52 },
-  { id: "m7", home: "Beşiktaş", away: "Samsunspor", league: "Süper Lig", time: "17:00", market: "MS 2", open: 3.6, current: 3.25 },
-];
-
 export const formatOdd = (n: number) => n.toFixed(2).replace(".", ",");
 
 export function changePct(m: Pick<Mover, "open" | "current">) {
@@ -176,11 +165,3 @@ export function changePct(m: Pick<Mover, "open" | "current">) {
 
 export const formatPct = (p: number) =>
   `${p > 0 ? "+" : p < 0 ? "−" : ""}%${Math.abs(p).toFixed(1).replace(".", ",")}`;
-
-export const stats = [
-  { value: "192.061+", label: "Maç" },
-  { value: "130.293+", label: "Açılış Oranı" },
-  { value: "1.014+", label: "Lig" },
-  { value: "2024+", label: "Veri Geçmişi" },
-] as const;
-
