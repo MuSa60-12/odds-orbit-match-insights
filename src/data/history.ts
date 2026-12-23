@@ -53,10 +53,20 @@ export function getHistory(): HistoricMatch[] {
         if (h > 0 && a > 0) both += p;
       }
     }
+    const home = sample(lh, r);
+    const away = sample(la, r);
+    // İY skoru ayrı bir tohumla üretilir; mevcut örnek veriler değişmez.
+    const rh = mulberry32(9000 + i);
+    let htHome = 0;
+    let htAway = 0;
+    for (let g = 0; g < home; g++) if (rh() < 0.45) htHome++;
+    for (let g = 0; g < away; g++) if (rh() < 0.45) htAway++;
     out.push({
       odds: { ms1: toOdd(p1), msx: toOdd(px), ms2: toOdd(p2), au25: toOdd(over), kg: toOdd(both) },
-      home: sample(lh, r),
-      away: sample(la, r),
+      home,
+      away,
+      htHome,
+      htAway,
     });
   }
   cache = out;

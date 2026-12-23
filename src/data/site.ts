@@ -1,8 +1,8 @@
 import {
+  Sparkles,
   Activity,
   ArrowLeftRight,
   BarChart3,
-  BookOpen,
   Brain,
   Calculator,
   CalendarDays,
@@ -10,9 +10,7 @@ import {
   Flag,
   Gem,
   History,
-  Info,
   Layers,
-  Library,
   ListOrdered,
   Radar,
   Radio,
@@ -61,12 +59,6 @@ export const categories = [
     title: "Tahminler",
     description: "Veriye dayalı günlük tahminler ve geçmiş başarı oranlarıyla şeffaf performans takibi.",
   },
-  {
-    slug: "kesfet",
-    path: "/kesfet",
-    title: "Keşfet",
-    description: "Rehberler, terimler sözlüğü ve sık sorulan sorularla platformu daha iyi tanıyın.",
-  },
 ] as const;
 
 export type Category = (typeof categories)[number];
@@ -83,6 +75,7 @@ export interface Tool {
 
 export const tools: Tool[] = [
   { slug: "oran-analizi-yap", title: "Oran Analizi Yap", description: "Market ve açılış oranını girin, geçmişte hangi sonuçlarla bittiğini görün.", category: "oran-analizi", icon: History, featured: true },
+  { slug: "skor-analiz", title: "Skor Analizi", description: "Bültenden maç seçin ya da oran girin; İY, MS ve İY/MS skor olasılıklarını görün.", category: "oran-analizi", icon: Sparkles, featured: true },
   { slug: "acilis-kapanis", title: "Açılış – Kapanış Karşılaştırma", description: "Açılış ve kapanış oranları arasındaki farkı maç maç inceleyin.", category: "oran-analizi", icon: ArrowLeftRight, featured: true },
   { slug: "oran-radari", title: "Oran Radarı", description: "Oranı hareket eden maçları radar skoru ve anomali filtresiyle tarayın.", category: "oran-analizi", icon: TrendingUp, featured: true },
   { slug: "dusen-oranlar", title: "Düşen Oranlar", description: "Açılıştan bu yana oranı en çok düşen ve yükselen marketler.", category: "oran-analizi", icon: TrendingDown },
@@ -108,9 +101,6 @@ export const tools: Tool[] = [
   { slug: "tahmin-performansi", title: "Performans", description: "Sistemlerin başarı oranları ve son tahmin sonuçları.", category: "tahminler", icon: Activity },
 
 
-  { slug: "rehberler", title: "Blog & Rehberler", description: "Oran okuma ve veri analizi üzerine adım adım yazılar.", category: "kesfet", icon: BookOpen },
-  { slug: "sozluk", title: "Terimler Sözlüğü", description: "Handikap, alt/üst, açılış oranı ve diğer terimlerin anlamları.", category: "kesfet", icon: Library },
-  { slug: "sss", title: "Sık Sorulan Sorular", description: "Üyelik, veriler ve araçlar hakkında merak edilenler.", category: "kesfet", icon: Info },
 ];
 
 export const featuredTools = tools.filter((t) => t.featured);
