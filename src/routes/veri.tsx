@@ -1,0 +1,188 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import { PageHeader } from "@/components/site/PageHeader";
+import { Button } from "@/components/ui/button";
+
+const API = "https://mac-takip-api.onrender.com";
+const KEY = "oranradar.apiKey";
+
+export const Route = createFileRoute("/veri")({
+  head: () => ({ meta: [{ title: "Veri | OranRadar" }] }),
+  component: VeriPage,
+});
+
+type Durum = {
+  maclar: number;
+  arsiv: number;
+  acilis: number;
+  kapanis: number;
+  son_acilis: string | null;
+  son_kapanis: string | null;
+};
+type Cekim = {
+  hata: string | null;
+  calismalar: { id: number; durum: string; sonuc: string | null; baslangic: string }[];
+};
+
+const when = (t: string | null) =>
+  t ? new Date(t).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) : "–";
+
+function readKey() {
+  try {
+    return localStorage.getItem(KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+async function call<T>(path: string, method = "GET"): Promise<T> {
+  const res = await fetch(API + path, { method, headers: { "X-Api-Key": readKey() } });
+  if (res.status === 401) throw new Error("Erişim anahtarı hatalı.");
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { detail?: string } | null;
+    throw new Error(body?.detail ?? `Sunucu hatası (${res.status})`);
+  }
+  return (await res.json()) as T;
+}
+
+function VeriPage() {
+  const [hasKey, setHasKey] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [durum, setDurum] = useState<Durum | null>(null);
+  const [cekim, setCekim] = useState<Cekim | null>(null);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const ok = readKey() !== "";
+    setHasKey(ok);
+    if (!ok) return;
+    setBusy(true);
+    try {
+      setDurum(await call<Durum>("/durum"));
+      setCekim(await call<Cekim>("/cekim/durum"));
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Sunucuya ulaşılamadı.");
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function saveKey(value: string) {
+    try {
+      if (value) localStorage.setItem(KEY, value);
+      else localStorage.removeItem(KEY);
+    } catch {
+      setMessage("Tarayıcı anahtarı saklayamıyor.");
+      return;
+    }
+    setDraft("");
+    setMessage("");
+    setDurum(null);
+    setCekim(null);
+    void load();
+  }
+
+  async function start(mod: string) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await call(`/cekim/${mod}`, "POST");
+      setMessage("Çekim başlatıldı. Sonucu görmek için biraz sonra yenileyin.");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Sunucuya ulaşılamadı.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader eyebrow="Sistem" title="Veri" description="Arşiv durumu ve bülten çekimi." />
+      <section className="mx-auto w-full max-w-4xl space-y-4 px-4 py-8 sm:px-6">
+        {message && <p className="text-sm text-foreground">{message}</p>}
+        {!hasKey ? (
+          <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+            <input
+              type="password"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Erişim anahtarı"
+              aria-label="Erişim anahtarı"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"
+            />
+            <Button onClick={() => saveKey(draft.trim())} disabled={!draft.trim()}>
+              Kaydet
+            </Button>
+          </div>
+        ) : (
+          <>
+            {durum && (
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  ["Maç", durum.maclar],
+                  ["Arşiv oranı", durum.arsiv],
+                  ["Açılış", durum.acilis],
+                  ["Kapanış", durum.kapanis],
+                ].map(([label, n]) => (
+                  <div key={label} className="rounded-xl border border-border bg-card p-4">
+                    <p className="text-xs text-muted-foreground">{label}</p>
+                    <p className="text-xl font-bold text-foreground">
+                      {Number(n).toLocaleString("tr-TR")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {durum && (
+              <p className="text-sm text-muted-foreground">
+                Son açılış: {when(durum.son_acilis)}
+                <br />
+                Son kapanış: {when(durum.son_kapanis)}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {[
+                ["acilis", "Açılış çek"],
+                ["kapanis", "Kapanış çek"],
+                ["sonuc", "Sonuç çek"],
+              ].map(([mod, label]) => (
+                <Button key={mod} disabled={busy} onClick={() => void start(mod!)}>
+                  {label}
+                </Button>
+              ))}
+              <Button variant="outline" disabled={busy} onClick={() => void load()}>
+                {busy ? "Bekleyin…" : "Yenile"}
+              </Button>
+            </div>
+            {cekim?.hata && <p className="text-sm text-destructive">{cekim.hata}</p>}
+            <ul className="space-y-2">
+              {cekim?.calismalar.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm text-foreground"
+                >
+                  <span>{when(r.baslangic)}</span>
+                  <span>
+                    {r.sonuc === "success"
+                      ? "Başarılı"
+                      : r.sonuc === "failure"
+                        ? "Hatalı"
+                        : (r.sonuc ?? "Sürüyor")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <Button variant="outline" onClick={() => saveKey("")}>
+              Anahtarı bu cihazdan sil
+            </Button>
+          </>
+        )}
+      </section>
+    </>
+  );
+}
