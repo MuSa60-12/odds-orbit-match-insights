@@ -12,26 +12,31 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PageHeader } from "@/components/site/PageHeader";
+import { StageToggle } from "@/components/site/StageToggle";
 import { getHistory } from "@/data/history";
 import { formatOdd, pageHead } from "@/data/site";
 import {
   analyzeOdds,
   isMarketKey,
+  isStage,
   MARKETS,
   marketOf,
   MAX_ODD,
   MIN_ODD,
   parseOdd,
+  stageLabel,
   type MarketKey,
+  type OddsStage,
 } from "@/lib/odds-analysis";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/araclar/oran-analizi-yap")({
-  validateSearch: (s: Record<string, unknown>): { market?: string; oran?: number } => {
+  validateSearch: (s: Record<string, unknown>): { market?: string; oran?: number; asama?: string } => {
     const market = s["market"];
     const oran = typeof s["oran"] === "number" ? s["oran"] : Number(s["oran"]);
     return {
       ...(typeof market === "string" ? { market } : {}),
+      ...(isStage(s["asama"]) ? { asama: s["asama"] } : {}),
       ...(Number.isFinite(oran) && oran > 0 ? { oran } : {}),
     };
   },
@@ -53,13 +58,17 @@ function Page() {
       ? Math.round(search.oran * 100) / 100
       : null;
 
+  const activeStage: OddsStage = isStage(search.asama) ? search.asama : "acilis";
+  const stageName = stageLabel(activeStage);
+
+  const [stage, setStage] = useState<OddsStage>(activeStage);
   const [market, setMarket] = useState<MarketKey>(activeMarket);
   const [oddText, setOddText] = useState(activeOdd === null ? "" : activeOdd.toFixed(2));
   const [error, setError] = useState("");
 
   const result = useMemo(
-    () => (activeOdd === null ? null : analyzeOdds(getHistory(), activeMarket, activeOdd)),
-    [activeMarket, activeOdd],
+    () => (activeOdd === null ? null : analyzeOdds(getHistory(), activeMarket, activeOdd, activeStage)),
+    [activeMarket, activeOdd, activeStage],
   );
 
   const onSubmit = (e: FormEvent) => {
@@ -70,7 +79,7 @@ function Page() {
       return;
     }
     setError("");
-    void navigate({ to: ".", search: { market, oran: odd } });
+    void navigate({ to: ".", search: { market, oran: odd, asama: stage } });
   };
 
   return (
@@ -87,6 +96,10 @@ function Page() {
           noValidate
           className="grid gap-4 rounded-2xl border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end sm:p-6"
         >
+          <div className="grid gap-2 sm:col-span-3">
+            <Label>Oran türü</Label>
+            <StageToggle value={stage} onChange={setStage} className="w-full sm:w-72" />
+          </div>
           <div className="grid gap-2">
             <Label htmlFor="market">Market</Label>
             <Select value={market} onValueChange={(v) => isMarketKey(v) && setMarket(v)}>
@@ -103,7 +116,7 @@ function Page() {
             </Select>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="oran">Açılış Oranı</Label>
+            <Label htmlFor="oran">{stageLabel(stage)} Oranı</Label>
             <Input
               id="oran"
               inputMode="decimal"
@@ -125,8 +138,8 @@ function Page() {
           >
             {error ||
               (market === "au25"
-                ? "2.5 Alt/Üst için 2,5 Üst açılış oranını yazın."
-                : "Girdiğiniz oranın ±0,05 yakınında açılan maçlar taranır.")}
+                ? `2.5 Alt/Üst için 2,5 Üst ${stageLabel(stage).toLowerCase()} oranını yazın.`
+                : `Girdiğiniz oranın ±0,05 yakınındaki ${stageLabel(stage).toLowerCase()} oranlı maçlar taranır.`)}
           </p>
         </form>
 
@@ -136,10 +149,11 @@ function Page() {
               <div className="border-b px-5 py-4 sm:px-6">
                 <h2 className="font-display text-3xl font-bold text-card-foreground">
                   {marketOf(activeMarket).short}{" "}
-                  <span className="text-brand">{formatOdd(activeOdd)}</span> için sonuçlar
+                  <span className="text-brand">{formatOdd(activeOdd)}</span> için sonuçlar{" "}
+                  <span className="text-base font-semibold text-muted-foreground">({stageName})</span>
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Açılış oranı {formatOdd(result.low)} – {formatOdd(result.high)} arasında olan{" "}
+                  {stageName} oranı {formatOdd(result.low)} – {formatOdd(result.high)} arasında olan{" "}
                   <span className="font-semibold text-card-foreground">
                     {result.total.toLocaleString("tr-TR")} örnek maç
                   </span>{" "}
@@ -149,7 +163,7 @@ function Page() {
 
               {result.total === 0 ? (
                 <p className="px-5 py-10 text-center text-sm text-muted-foreground sm:px-6">
-                  Bu market için bu oranla açılmış örnek maç yok. Farklı bir oran deneyin.
+                  Bu market için bu oranlı örnek maç yok. Farklı bir oran deneyin.
                 </p>
               ) : (
                 <>

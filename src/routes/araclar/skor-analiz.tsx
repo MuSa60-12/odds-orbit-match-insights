@@ -12,14 +12,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PageHeader } from "@/components/site/PageHeader";
+import { StageToggle } from "@/components/site/StageToggle";
 import { bultenMatches } from "@/data/bulten";
 import { getHistory } from "@/data/history";
 import { formatOdd, pageHead } from "@/data/site";
-import { MAX_ODD, MIN_ODD, parseOdd } from "@/lib/odds-analysis";
+import { isStage, MAX_ODD, MIN_ODD, parseOdd, stageLabel, type OddsStage } from "@/lib/odds-analysis";
 import { analyzeScores, hasAnyOdd, type ScoreOdds, type ScoreRow } from "@/lib/score-analysis";
 import { cn } from "@/lib/utils";
 
-type Search = { ms1?: number; msx?: number; ms2?: number; mac?: string };
+type Search = { ms1?: number; msx?: number; ms2?: number; mac?: string; asama?: string };
 
 const MANUAL = "elle";
 const KEYS = ["ms1", "msx", "ms2"] as const;
@@ -38,6 +39,7 @@ export const Route = createFileRoute("/araclar/skor-analiz")({
       if (n !== undefined) out[k] = n;
     }
     if (typeof s["mac"] === "string") out.mac = s["mac"];
+    if (isStage(s["asama"])) out.asama = s["asama"];
     return out;
   },
   head: () =>
@@ -103,7 +105,10 @@ function Page() {
     return o;
   }, [search]);
   const fixture = bultenMatches.find((f) => f.id === search.mac);
+  const activeStage: OddsStage = isStage(search.asama) ? search.asama : "acilis";
+  const stageName = stageLabel(activeStage);
 
+  const [stage, setStage] = useState<OddsStage>(activeStage);
   const [pick, setPick] = useState(fixture ? fixture.id : MANUAL);
   const [text, setText] = useState({
     ms1: search.ms1 === undefined ? "" : search.ms1.toFixed(2),
@@ -112,12 +117,23 @@ function Page() {
   });
   const [error, setError] = useState("");
 
-  const result = useMemo(() => (hasAnyOdd(active) ? analyzeScores(getHistory(), active) : null), [active]);
+  const result = useMemo(() => (hasAnyOdd(active) ? analyzeScores(getHistory(), active, activeStage) : null), [active, activeStage]);
+
+  const fill = (id: string, st: OddsStage) => {
+    const f = bultenMatches.find((x) => x.id === id);
+    if (!f) return;
+    const o = st === "kapanis" ? f.close : f;
+    setText({ ms1: o.ms1.toFixed(2), msx: o.msx.toFixed(2), ms2: o.ms2.toFixed(2) });
+  };
 
   const onPick = (id: string) => {
     setPick(id);
-    const f = bultenMatches.find((x) => x.id === id);
-    if (f) setText({ ms1: f.ms1.toFixed(2), msx: f.msx.toFixed(2), ms2: f.ms2.toFixed(2) });
+    fill(id, stage);
+  };
+
+  const onStage = (st: OddsStage) => {
+    setStage(st);
+    if (pick !== MANUAL) fill(pick, st);
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -138,6 +154,7 @@ function Page() {
       return;
     }
     setError("");
+    next.asama = stage;
     if (pick !== MANUAL) next.mac = pick;
     void navigate({ to: ".", search: next });
   };
@@ -169,10 +186,17 @@ function Page() {
             </Select>
           </div>
 
+          <div className="grid gap-2">
+            <Label>Oran türü</Label>
+            <StageToggle value={stage} onChange={onStage} className="w-full sm:w-72" />
+          </div>
+
           <div className="grid grid-cols-3 gap-3">
             {KEYS.map((k) => (
               <div key={k} className="grid gap-2">
-                <Label htmlFor={k}>{LABELS[k]} açılış</Label>
+                <Label htmlFor={k}>
+                  {LABELS[k]} {stageLabel(stage).toLowerCase()}
+                </Label>
                 <Input
                   id={k}
                   inputMode="decimal"
@@ -195,7 +219,10 @@ function Page() {
             role={error ? "alert" : undefined}
             className={cn("text-xs", error ? "text-down" : "text-muted-foreground")}
           >
-            {error || "Üç oranı da yazmak zorunda değilsiniz; yazdıklarınıza yakın açılan maçlar taranır."}
+            {error ||
+              (stage === "kapanis"
+                ? "Kapanış: maça son dakikalarda kalan oran; başlamamış maçlarda güncel oran kullanılır. Üç oranı da yazmak zorunda değilsiniz."
+                : "Üç oranı da yazmak zorunda değilsiniz; yazdıklarınıza yakın açılan maçlar taranır.")}
           </p>
         </form>
 
@@ -207,12 +234,12 @@ function Page() {
                   {fixture ? `${fixture.home} – ${fixture.away}` : "Girilen oranlar"}
                 </h2>
                 <p className="mt-1 font-mono text-sm text-brand">
-                  {KEYS.filter((k) => active[k] !== undefined)
+                  {stageName}: {KEYS.filter((k) => active[k] !== undefined)
                     .map((k) => `${LABELS[k]} ${formatOdd(active[k] as number)}`)
                     .join("  ·  ")}
                 </p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Açılış oranı ±{result.tolerance.toFixed(2).replace(".", ",")} yakınında olan{" "}
+                  {stageName} oranı ±{result.tolerance.toFixed(2).replace(".", ",")} yakınında olan{" "}
                   <span className="font-semibold text-card-foreground">
                     {result.total.toLocaleString("tr-TR")} örnek maç
                   </span>{" "}
