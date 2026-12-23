@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import { PageHeader } from "@/components/site/PageHeader";
 import { StageToggle } from "@/components/site/StageToggle";
-import { getHistory } from "@/data/history";
+import { useHistory } from "@/lib/real-data";
 import { formatOdd, pageHead } from "@/data/site";
 import {
   analyzeOdds,
@@ -66,9 +66,16 @@ function Page() {
   const [oddText, setOddText] = useState(activeOdd === null ? "" : activeOdd.toFixed(2));
   const [error, setError] = useState("");
 
+  const history = useHistory(
+    activeOdd === null ? null : { [activeMarket]: activeOdd },
+    activeStage,
+  );
   const result = useMemo(
-    () => (activeOdd === null ? null : analyzeOdds(getHistory(), activeMarket, activeOdd, activeStage)),
-    [activeMarket, activeOdd, activeStage],
+    () =>
+      activeOdd === null || !history.data
+        ? null
+        : analyzeOdds(history.data, activeMarket, activeOdd, activeStage),
+    [history.data, activeMarket, activeOdd, activeStage],
   );
 
   const onSubmit = (e: FormEvent) => {
@@ -144,6 +151,8 @@ function Page() {
         </form>
 
         <div aria-live="polite" className="mt-8">
+          {history.loading && <p className="text-sm text-muted-foreground">Arşiv taranıyor…</p>}
+          {history.error && <p className="text-sm text-destructive">{history.error}</p>}
           {result && activeOdd !== null && (
             <div className="overflow-hidden rounded-2xl border bg-card shadow-2xl">
               <div className="border-b px-5 py-4 sm:px-6">
