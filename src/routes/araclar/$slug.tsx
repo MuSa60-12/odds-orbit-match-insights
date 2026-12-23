@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound, type ErrorComponentProps } from "@tans
 import { Button } from "@/components/ui/button";
 import { OddsMovers } from "@/components/site/OddsMovers";
 import { PageHeader } from "@/components/site/PageHeader";
+import { StormPicks } from "@/components/site/StormPicks";
 import { ToolCard } from "@/components/site/ToolCard";
 import { BRAND, getCategory, getTool, toolsOf } from "@/data/site";
 
@@ -72,10 +73,16 @@ function Page() {
       </PageHeader>
 
       <section className="mx-auto w-full max-w-4xl px-4 py-14 sm:px-6">
-        <p className="mb-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-          Örnek görünüm
-        </p>
-        <OddsMovers live />
+        {tool.slug === "model-tahminleri" ? (
+          <StormPicks />
+        ) : (
+          <>
+            <p className="mb-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              Örnek görünüm
+            </p>
+            <OddsMovers live />
+          </>
+        )}
       </section>
 
       {related.length > 0 && (
