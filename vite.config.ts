@@ -9,13 +9,16 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Render bu değişkeni kendisi tanımlar. Lovable'da tanımlı değildir, orada varsayılan ayar çalışır.
+const isRender = process.env["RENDER"] === "true";
+
 export default defineConfig({
   // Render Static Site: sunucu yok, uygulama tarayıcıda çalışır (SPA).
-  nitro: false,
+  ...(isRender ? { nitro: false as const } : {}),
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
-    spa: { enabled: true },
+    ...(isRender ? { spa: { enabled: true } } : {}),
   },
 });
