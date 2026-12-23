@@ -17,6 +17,7 @@ import { Route as OranAnaliziRouteImport } from './routes/oran-analizi'
 import { Route as PerformansRouteImport } from './routes/performans'
 import { Route as TahminlerRouteImport } from './routes/tahminler'
 import { Route as AraclarSlugRouteImport } from './routes/araclar/$slug'
+import { Route as AraclarBenzerOranliMaclarRouteImport } from './routes/araclar/benzer-oranli-maclar'
 import { Route as AraclarDusenOranlarRouteImport } from './routes/araclar/dusen-oranlar'
 import { Route as AraclarLigIstatistikleriRouteImport } from './routes/araclar/lig-istatistikleri'
 import { Route as AraclarOranAnaliziYapRouteImport } from './routes/araclar/oran-analizi-yap'
@@ -66,6 +67,12 @@ const AraclarSlugRoute = AraclarSlugRouteImport.update({
   path: '/araclar/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AraclarBenzerOranliMaclarRoute =
+  AraclarBenzerOranliMaclarRouteImport.update({
+    id: '/araclar/benzer-oranli-maclar',
+    path: '/araclar/benzer-oranli-maclar',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AraclarDusenOranlarRoute = AraclarDusenOranlarRouteImport.update({
   id: '/araclar/dusen-oranlar',
   path: '/araclar/dusen-oranlar',
@@ -120,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/performans': typeof PerformansRoute
   '/tahminler': typeof TahminlerRoute
   '/araclar/$slug': typeof AraclarSlugRoute
+  '/araclar/benzer-oranli-maclar': typeof AraclarBenzerOranliMaclarRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
@@ -138,6 +146,7 @@ export interface FileRoutesByTo {
   '/performans': typeof PerformansRoute
   '/tahminler': typeof TahminlerRoute
   '/araclar/$slug': typeof AraclarSlugRoute
+  '/araclar/benzer-oranli-maclar': typeof AraclarBenzerOranliMaclarRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
@@ -157,6 +166,7 @@ export interface FileRoutesById {
   '/performans': typeof PerformansRoute
   '/tahminler': typeof TahminlerRoute
   '/araclar/$slug': typeof AraclarSlugRoute
+  '/araclar/benzer-oranli-maclar': typeof AraclarBenzerOranliMaclarRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/performans'
     | '/tahminler'
     | '/araclar/$slug'
+    | '/araclar/benzer-oranli-maclar'
     | '/araclar/dusen-oranlar'
     | '/araclar/lig-istatistikleri'
     | '/araclar/oran-analizi-yap'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/performans'
     | '/tahminler'
     | '/araclar/$slug'
+    | '/araclar/benzer-oranli-maclar'
     | '/araclar/dusen-oranlar'
     | '/araclar/lig-istatistikleri'
     | '/araclar/oran-analizi-yap'
@@ -213,6 +225,7 @@ export interface FileRouteTypes {
     | '/performans'
     | '/tahminler'
     | '/araclar/$slug'
+    | '/araclar/benzer-oranli-maclar'
     | '/araclar/dusen-oranlar'
     | '/araclar/lig-istatistikleri'
     | '/araclar/oran-analizi-yap'
@@ -232,6 +245,7 @@ export interface RootRouteChildren {
   PerformansRoute: typeof PerformansRoute
   TahminlerRoute: typeof TahminlerRoute
   AraclarSlugRoute: typeof AraclarSlugRoute
+  AraclarBenzerOranliMaclarRoute: typeof AraclarBenzerOranliMaclarRoute
   AraclarDusenOranlarRoute: typeof AraclarDusenOranlarRoute
   AraclarLigIstatistikleriRoute: typeof AraclarLigIstatistikleriRoute
   AraclarOranAnaliziYapRoute: typeof AraclarOranAnaliziYapRoute
@@ -298,6 +312,13 @@ declare module '@tanstack/react-router' {
       path: '/araclar/$slug'
       fullPath: '/araclar/$slug'
       preLoaderRoute: typeof AraclarSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/araclar/benzer-oranli-maclar': {
+      id: '/araclar/benzer-oranli-maclar'
+      path: '/araclar/benzer-oranli-maclar'
+      fullPath: '/araclar/benzer-oranli-maclar'
+      preLoaderRoute: typeof AraclarBenzerOranliMaclarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/araclar/dusen-oranlar': {
@@ -368,6 +389,7 @@ const rootRouteChildren: RootRouteChildren = {
   PerformansRoute: PerformansRoute,
   TahminlerRoute: TahminlerRoute,
   AraclarSlugRoute: AraclarSlugRoute,
+  AraclarBenzerOranliMaclarRoute: AraclarBenzerOranliMaclarRoute,
   AraclarDusenOranlarRoute: AraclarDusenOranlarRoute,
   AraclarLigIstatistikleriRoute: AraclarLigIstatistikleriRoute,
   AraclarOranAnaliziYapRoute: AraclarOranAnaliziYapRoute,
