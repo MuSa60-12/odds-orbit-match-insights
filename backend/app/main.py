@@ -1278,3 +1278,50 @@ def benzer(
         return float(v) if isinstance(v, Decimal) else v
 
     return {"tolerans": tol, "maclar": [[sayi(v) for v in r.values()] for r in rows]}
+
+
+# --- Ana sayfa ozeti: sayi kartlari + orani en cok degisen maclar -------------
+OZET_ONBELLEK = {"zaman": 0.0, "veri": None}
+OZET_PAZAR = (("ms1", "MS 1"), ("msx", "MS X"), ("ms2", "MS 2"),
+              ("au25_alt", "2,5 Alt"), ("au25_ust", "2,5 Üst"), ("kg_var", "KG Var"))
+
+
+@app.get("/ozet", dependencies=[Depends(yetki)])
+def ana_sayfa_ozeti():
+    """Veritabani sayilari ve son 24 saat + onumuzdeki 36 saatte acilistan
+    en cok degisen oranlar (mac basina tek pazar). 10 dk onbellekli."""
+    if OZET_ONBELLEK["veri"] and time.time() - OZET_ONBELLEK["zaman"] < 600:
+        return OZET_ONBELLEK["veri"]
+    with db() as c:
+        sayi = c.execute(
+            "select count(*) as mac, count(distinct lig_kodu) as lig, min(tarih) as ilk from matches"
+        ).fetchone()
+        acilis = c.execute("select count(*) as n from odds_snapshots where asama = 'acilis'").fetchone()["n"]
+        rows = c.execute(
+            SECIM + " where m.tarih > now() - interval '24 hours' and m.tarih < now() + interval '36 hours'"
+            " and a.mac_id is not null and (k.mac_id is not null or r.mac_id is not null)"
+        ).fetchall()
+        hareketler = []
+        for m in rows:
+            degisim = []
+            for alan, ad in OZET_PAZAR:
+                ilk, son = m["acilis"].get(alan), m["kapanis"].get(alan)
+                if ilk and son and ilk > 1 and son > 1 and ilk != son:
+                    degisim.append((abs(son - ilk) / ilk, ad, float(ilk), float(son)))
+            if degisim:
+                d, ad, ilk, son = max(degisim)
+                hareketler.append({"id": m["id"], "ev": m["ev_ad"], "dep": m["dep_ad"], "lig": None,
+                                   "tarih": tr(m["tarih"]), "pazar": ad, "ilk": ilk, "son": son, "_d": d})
+        hareketler.sort(key=lambda h: -h["_d"])
+        hareketler = hareketler[:7]
+        for h in hareketler:
+            del h["_d"]
+            ek = c.execute(EK, [h["id"]]).fetchone() or {}
+            h["lig"] = ek.get("lig_ad")
+    veri = {
+        "mac": sayi["mac"], "acilis": acilis, "lig": sayi["lig"],
+        "ilk_yil": sayi["ilk"].astimezone(TR).year if sayi["ilk"] else None,
+        "hareketler": hareketler,
+    }
+    OZET_ONBELLEK.update(zaman=time.time(), veri=veri)
+    return veri
