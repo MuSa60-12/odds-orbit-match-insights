@@ -121,3 +121,38 @@ export function useTodayMatches(): Fixture[] {
   }, []);
   return list;
 }
+
+export interface Summary {
+  mac: number;
+  acilis: number;
+  lig: number;
+  ilk_yil: number | null;
+  hareketler: {
+    id: number;
+    ev: string;
+    dep: string;
+    lig: string | null;
+    tarih: string;
+    pazar: string;
+    ilk: number;
+    son: number;
+  }[];
+}
+
+/** Ana sayfanın sayıları ve oran hareketleri. */
+export function useSummary() {
+  const [state, setState] = useState<{ data?: Summary; error?: string }>({});
+  useEffect(() => {
+    let active = true;
+    get<Summary>("/ozet")
+      .then((data) => active && setState({ data }))
+      .catch(
+        (e: unknown) =>
+          active && setState({ error: e instanceof Error ? e.message : "Sunucuya ulaşılamadı." }),
+      );
+    return () => {
+      active = false;
+    };
+  }, []);
+  return state;
+}
