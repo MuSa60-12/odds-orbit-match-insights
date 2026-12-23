@@ -3,7 +3,7 @@ import { BarChart3, Brain, CalendarDays, Database } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const items = [
-  { to: "/", label: "Bülten", icon: CalendarDays },
+  { to: "/bulten", label: "Bülten", icon: CalendarDays },
   { to: "/oran-analizi", label: "Oran Analizi", icon: BarChart3 },
   { to: "/araclar/$slug", label: "Yapay Zeka", icon: Brain },
   { to: "/veri", label: "Veri", icon: Database },
