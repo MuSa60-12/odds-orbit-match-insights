@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StageToggle } from "@/components/site/StageToggle";
-import { bultenMatches } from "@/data/bulten";
+import { useTodayMatches } from "@/lib/real-data";
 import { parseOdd, stageLabel, type OddsStage } from "@/lib/odds-analysis";
 import { ODD_KEYS, ODD_LABELS, stageOf, type OddsSearch } from "@/lib/odds-search";
 import { hasAnyOdd } from "@/lib/score-analysis";
@@ -31,9 +31,9 @@ export function MatchOddsForm({
   onSubmit: (next: OddsSearch) => void;
 }) {
   const [stage, setStage] = useState<OddsStage>(stageOf(initial));
-  const [pick, setPick] = useState(
-    initial.mac && bultenMatches.some((f) => f.id === initial.mac) ? initial.mac : MANUAL,
-  );
+  const fixtures = useTodayMatches();
+  const [pick, setPick] = useState(initial.mac ?? MANUAL);
+  const selected = fixtures.some((f) => f.id === pick) ? pick : MANUAL;
   const [text, setText] = useState({
     ms1: initial.ms1 === undefined ? "" : initial.ms1.toFixed(2),
     msx: initial.msx === undefined ? "" : initial.msx.toFixed(2),
@@ -42,9 +42,10 @@ export function MatchOddsForm({
   const [error, setError] = useState("");
 
   const fill = (id: string, st: OddsStage) => {
-    const f = bultenMatches.find((x) => x.id === id);
+    const f = fixtures.find((x) => x.id === id);
     if (!f) return;
-    const o = st === "kapanis" ? f.close : f;
+    const o = st === "kapanis" ? f.close : f.open;
+    if (!o) return setText({ ms1: "", msx: "", ms2: "" });
     setText({ ms1: o.ms1.toFixed(2), msx: o.msx.toFixed(2), ms2: o.ms2.toFixed(2) });
   };
 
@@ -77,7 +78,7 @@ export function MatchOddsForm({
     }
     setError("");
     next.asama = stage;
-    if (pick !== MANUAL) next.mac = pick;
+    if (selected !== MANUAL) next.mac = selected;
     onSubmit(next);
   };
 
@@ -85,13 +86,13 @@ export function MatchOddsForm({
     <form onSubmit={submit} noValidate className="grid gap-4 rounded-2xl border bg-card p-5 sm:p-6">
       <div className="grid gap-2">
         <Label htmlFor="mac">Maç</Label>
-        <Select value={pick} onValueChange={onPick}>
+        <Select value={selected} onValueChange={onPick}>
           <SelectTrigger id="mac" className="h-11 w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={MANUAL}>Elle oran gir</SelectItem>
-            {bultenMatches.map((f) => (
+            {fixtures.map((f) => (
               <SelectItem key={f.id} value={f.id}>
                 {f.time} · {f.home} – {f.away}
               </SelectItem>
