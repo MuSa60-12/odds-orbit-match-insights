@@ -52,11 +52,20 @@ export function hasAnyOdd(odds: ScoreOdds): boolean {
   return ODD_KEYS.some((k) => odds[k] !== undefined);
 }
 
-export function analyzeScores(
+export interface SimilarSample {
+  /** Girilen oranlara yakın maçlar */
+  sample: HistoricMatch[];
+  tolerance: number;
+  /** MIN_SAMPLE kadar örnek bulundu mu? */
+  enough: boolean;
+}
+
+/** Girilen oranlara yakın maçları bulur; yeterli örnek çıkana kadar toleransı genişletir. */
+export function findSimilar(
   matches: HistoricMatch[],
   odds: ScoreOdds,
   stage: OddsStage = "acilis",
-): ScoreAnalysis {
+): SimilarSample {
   const active = ODD_KEYS.filter((k) => odds[k] !== undefined);
   const near = (tol: number) =>
     matches.filter((m) => {
@@ -71,13 +80,22 @@ export function analyzeScores(
     sample = near(tol);
     if (sample.length >= MIN_SAMPLE) break;
   }
+  return { sample, tolerance, enough: sample.length >= MIN_SAMPLE };
+}
+
+export function analyzeScores(
+  matches: HistoricMatch[],
+  odds: ScoreOdds,
+  stage: OddsStage = "acilis",
+): ScoreAnalysis {
+  const { sample, tolerance, enough } = findSimilar(matches, odds, stage);
 
   const withHt = sample.filter((m) => m.htHome !== undefined && m.htAway !== undefined);
   return {
     total: sample.length,
     htTotal: withHt.length,
     tolerance,
-    enough: sample.length >= MIN_SAMPLE,
+    enough,
     ht: tally(withHt.map((m) => `${m.htHome}-${m.htAway}`), withHt.length, 6),
     ft: tally(sample.map((m) => `${m.home}-${m.away}`), sample.length, 8),
     htft: tally(
