@@ -1229,3 +1229,52 @@ def storm_secimler():
     veri = {"olusturma": tr(datetime.now(timezone.utc)), "taranan": len(maclar_), "secimler": secimler}
     SECIM_ONBELLEK.update(zaman=time.time(), veri=veri)
     return veri
+
+
+# --- Benzer oranli gecmis maclar (OranRadar analiz araclari) ------------------
+BENZER_TOLERANS = (0.05, 0.1, 0.15, 0.2, 0.3, 0.4)
+BENZER_AZ = 30
+BENZER_LIMIT = 5000      # tarayiciya en fazla bu kadar (en yeni) mac gider
+BENZER_KOLON = {"ms1": "s.ms1", "msx": "s.msx", "ms2": "s.ms2", "au25": "s.au25_ust", "kg": "s.kg_var"}
+
+
+@app.get("/benzer", dependencies=[Depends(yetki)])
+def benzer(
+    asama: str = Query("kapanis", pattern="^(acilis|kapanis)$"),
+    ms1: Optional[float] = None,
+    msx: Optional[float] = None,
+    ms2: Optional[float] = None,
+    au25: Optional[float] = None,
+    kg: Optional[float] = None,
+):
+    """Girilen oranlara yakin, sonucu belli maclar. En az 30 mac cikana kadar tolerans genisler.
+    Satir: [ms1, msx, ms2, au25_ust, kg_var, ev, dep, iy_ev, iy_dep]"""
+    istek = {k: v for k, v in {"ms1": ms1, "msx": msx, "ms2": ms2, "au25": au25, "kg": kg}.items() if v is not None}
+    if not istek:
+        raise HTTPException(400, "en az bir oran gerekli")
+    if asama == "acilis":
+        kaynak = "s.asama = 'acilis'"
+    else:  # arsiv orani kapanis sayilir; yoksa botun kapanisi
+        kaynak = ("(s.asama = 'arsiv' or (s.asama = 'kapanis' and not exists "
+                  "(select 1 from odds_snapshots x where x.mac_id = s.mac_id and x.asama = 'arsiv')))")
+    govde = ("from odds_snapshots s join matches m on m.id = s.mac_id where " + kaynak +
+             " and m.skor_ev is not null and m.skor_dep is not null"
+             " and m.tarih < now() - interval '150 minutes'")
+    with db() as c:
+        for tol in BENZER_TOLERANS:
+            kosul, par = "", []
+            for k, v in istek.items():
+                kosul += f" and {BENZER_KOLON[k]} between %s and %s"
+                par += [Decimal(str(round(v - tol, 2))), Decimal(str(round(v + tol, 2)))]
+            rows = c.execute(
+                "select s.ms1, s.msx, s.ms2, s.au25_ust, s.kg_var, m.skor_ev, m.skor_dep, m.iy_ev, m.iy_dep "
+                + govde + kosul + " order by m.tarih desc limit %s",
+                par + [BENZER_LIMIT],
+            ).fetchall()
+            if len(rows) >= BENZER_AZ:
+                break
+
+    def sayi(v):
+        return float(v) if isinstance(v, Decimal) else v
+
+    return {"tolerans": tol, "maclar": [[sayi(v) for v in r.values()] for r in rows]}
