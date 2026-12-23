@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AkilliAraclarRouteImport } from './routes/akilli-araclar'
 import { Route as BransAnalizleriRouteImport } from './routes/brans-analizleri'
+import { Route as BultenRouteImport } from './routes/bulten'
 import { Route as IstatistikMaclarRouteImport } from './routes/istatistik-maclar'
 import { Route as OranAnaliziRouteImport } from './routes/oran-analizi'
 import { Route as PerformansRouteImport } from './routes/performans'
@@ -41,6 +42,11 @@ const AkilliAraclarRoute = AkilliAraclarRouteImport.update({
 const BransAnalizleriRoute = BransAnalizleriRouteImport.update({
   id: '/brans-analizleri',
   path: '/brans-analizleri',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BultenRoute = BultenRouteImport.update({
+  id: '/bulten',
+  path: '/bulten',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IstatistikMaclarRoute = IstatistikMaclarRouteImport.update({
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/akilli-araclar': typeof AkilliAraclarRoute
   '/brans-analizleri': typeof BransAnalizleriRoute
+  '/bulten': typeof BultenRoute
   '/istatistik-maclar': typeof IstatistikMaclarRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/akilli-araclar': typeof AkilliAraclarRoute
   '/brans-analizleri': typeof BransAnalizleriRoute
+  '/bulten': typeof BultenRoute
   '/istatistik-maclar': typeof IstatistikMaclarRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/akilli-araclar': typeof AkilliAraclarRoute
   '/brans-analizleri': typeof BransAnalizleriRoute
+  '/bulten': typeof BultenRoute
   '/istatistik-maclar': typeof IstatistikMaclarRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
     | '/'
     | '/akilli-araclar'
     | '/brans-analizleri'
+    | '/bulten'
     | '/istatistik-maclar'
     | '/oran-analizi'
     | '/performans'
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
     | '/'
     | '/akilli-araclar'
     | '/brans-analizleri'
+    | '/bulten'
     | '/istatistik-maclar'
     | '/oran-analizi'
     | '/performans'
@@ -231,6 +242,7 @@ export interface FileRouteTypes {
     | '/'
     | '/akilli-araclar'
     | '/brans-analizleri'
+    | '/bulten'
     | '/istatistik-maclar'
     | '/oran-analizi'
     | '/performans'
@@ -252,6 +264,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AkilliAraclarRoute: typeof AkilliAraclarRoute
   BransAnalizleriRoute: typeof BransAnalizleriRoute
+  BultenRoute: typeof BultenRoute
   IstatistikMaclarRoute: typeof IstatistikMaclarRoute
   OranAnaliziRoute: typeof OranAnaliziRoute
   PerformansRoute: typeof PerformansRoute
@@ -290,6 +303,13 @@ declare module '@tanstack/react-router' {
       path: '/brans-analizleri'
       fullPath: '/brans-analizleri'
       preLoaderRoute: typeof BransAnalizleriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bulten': {
+      id: '/bulten'
+      path: '/bulten'
+      fullPath: '/bulten'
+      preLoaderRoute: typeof BultenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/istatistik-maclar': {
@@ -404,6 +424,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AkilliAraclarRoute: AkilliAraclarRoute,
   BransAnalizleriRoute: BransAnalizleriRoute,
+  BultenRoute: BultenRoute,
   IstatistikMaclarRoute: IstatistikMaclarRoute,
   OranAnaliziRoute: OranAnaliziRoute,
   PerformansRoute: PerformansRoute,
