@@ -31,6 +31,17 @@ describe("Skor analizi", () => {
     expect(r.htft[0]).toMatchObject({ key: "1/1", hits: 2, pct: 50 });
   });
 
+  it("kapanış seçilince kapanış oranlarıyla eşleştirir", () => {
+    const closing: HistoricMatch[] = [
+      { ...m(2.5, 3.4, 3.6, [1, 0], [2, 0]), closeOdds: { ms1: 2.0, msx: 3.4, ms2: 3.6, au25: 1.8, kg: 1.9 } },
+      m(2.0, 3.4, 3.6, [0, 0], [0, 0]),
+    ];
+    expect(analyzeScores(closing, { ms1: 2.0 }, "acilis").total).toBe(1);
+    const r = analyzeScores(closing, { ms1: 2.0 }, "kapanis");
+    expect(r.total).toBe(1);
+    expect(r.ft[0]?.key).toBe("2-0");
+  });
+
   it("tek bir oranla da analiz eder", () => {
     expect(analyzeScores(sample, { ms1: 2.0 }).total).toBe(4);
     expect(hasAnyOdd({})).toBe(false);
