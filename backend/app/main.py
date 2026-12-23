@@ -18,6 +18,8 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Qu
 from fastapi.middleware.cors import CORSMiddleware
 from psycopg.rows import dict_row
 
+from app import storm2
+
 TR = ZoneInfo("Europe/Istanbul")
 BITIS = timedelta(minutes=120)  # baslangictan 120 dk sonra mac bitmis sayilir
 ODDS = [
@@ -1123,3 +1125,107 @@ def morebets_durum():
     d["engel_bitis_dk"] = max(0, round((MB_ENGEL[0] - time.time()) / 60))
     d["son_kod"] = MB_SON_KOD[0]
     return d
+
+
+# --- Storm secimleri (OranRadar > Model Tahminleri) ---------------------------
+SECIM_SAAT = 36          # onumuzdeki kac saatin maclari taranir
+SECIM_TARA = 150         # en fazla taranacak mac
+SECIM_ADET = 15          # listede en fazla kac secim
+SECIM_ESIK = 60.0        # Storm olasiligi en az
+SECIM_MIN_ORAN = 1.30    # cok dusuk oranli "bariz" secimler elenir
+SECIM_ONBELLEK = {"zaman": 0.0, "veri": None}
+SECIM_ORAN = {
+    "au15": ("au15_ust", "au15_alt"), "au25": ("au25_ust", "au25_alt"),
+    "au35": ("au35_ust", "au35_alt"), "iyau15": ("iyau15_ust", "iyau15_alt"),
+    "kg": ("kg_var", "kg_yok"), "ms": ("ms1", "msx", "ms2"),
+}
+
+
+def secim_orani(pazar, oranlar):
+    """Secilen sonucun iddaa orani (yoksa None)."""
+    adlar = [s["ad"] for s in pazar["secenekler"]]
+    alan = SECIM_ORAN[pazar["kod"]][adlar.index(pazar["en_muhtemel"])]
+    try:
+        return float(oranlar.get(alan))
+    except (TypeError, ValueError):
+        return None
+
+
+@app.get("/storm/secimler", dependencies=[Depends(yetki)])
+def storm_secimler():
+    """Yaklasan maclardan Storm v2 olasiligi yuksek secimler (20 dk onbellekli)."""
+    if SECIM_ONBELLEK["veri"] and time.time() - SECIM_ONBELLEK["zaman"] < 1200:
+        return SECIM_ONBELLEK["veri"]
+    adaylar = []
+    with db() as c:
+        maclar_ = c.execute(
+            SECIM + " where m.tarih > now() and m.tarih < now() + make_interval(hours => %s)"
+            " order by m.tarih limit %s",
+            [SECIM_SAAT, SECIM_TARA],
+        ).fetchall()
+        kimlik = {
+            x["id"]: x for x in c.execute(
+                "select id, ev_id, dep_id from matches where id = any(%s)",
+                [[r["id"] for r in maclar_]],
+            ).fetchall()
+        }
+        takimlar = list({t for x in kimlik.values() for t in (x["ev_id"], x["dep_id"]) if t is not None})
+        # Yalnizca bitmis maclar: form ve H2H icin tek sorgu
+        gecmis = c.execute(
+            "select ev_id, dep_id, skor_ev, skor_dep, iy_ev, iy_dep from matches "
+            "where (ev_id = any(%s) or dep_id = any(%s)) "
+            "and skor_ev is not null and skor_dep is not null "
+            "and tarih < now() - interval '150 minutes' and tarih > now() - interval '3 years' "
+            "order by tarih desc",
+            [takimlar, takimlar],
+        ).fetchall()
+        takim_maclari = {}
+        for g in gecmis:
+            for t in (g["ev_id"], g["dep_id"]):
+                takim_maclari.setdefault(t, []).append(g)
+
+        for r in maclar_:
+            oran = r["kapanis"] or r["acilis"]
+            x = kimlik.get(r["id"])
+            if not oran or not x or any(oran.get(z) is None or oran[z] <= 1 for z in ("ms1", "msx", "ms2")):
+                continue
+            ev, dep = x["ev_id"], x["dep_id"]
+            ev_maclari = takim_maclari.get(ev, []) if ev is not None else []
+            dep_maclari = takim_maclari.get(dep, []) if dep is not None else []
+            ikili = [g for g in ev_maclari if dep in (g["ev_id"], g["dep_id"])][:storm2.H2H_ADET]
+            baglam = {
+                "mac": {"ev": r["ev_ad"], "deplasman": r["dep_ad"]},
+                "guncel_oranlar": oran,
+                "ima_edilen_olasilik_yuzde": olasilik(oran["ms1"], oran["msx"], oran["ms2"]),
+                "benzer_maclar_arsiv": benzer_istatistik(c, r["id"], oran),
+                "form_ev_arsiv": storm2.takim_ozeti(ev_maclari[:storm2.FORM_ADET], ev),
+                "form_dep_arsiv": storm2.takim_ozeti(dep_maclari[:storm2.FORM_ADET], dep),
+                "h2h_arsiv": storm2.h2h_ozeti(ikili, ev),
+            }
+            uygun = []
+            for p in storm2.pazar_tahmini(baglam):
+                o = secim_orani(p, oran)
+                if (p["olasilik"] >= SECIM_ESIK and p["sinyal_sayisi"] >= 2
+                        and p["uyum"] in ("yüksek", "orta")
+                        and o is not None and o >= SECIM_MIN_ORAN):
+                    uygun.append((p, o))
+            if uygun:
+                p, o = max(uygun, key=lambda u: u[0]["olasilik"])
+                benzer = baglam["benzer_maclar_arsiv"]
+                adaylar.append({
+                    "id": r["id"], "tarih": tr(r["tarih"]), "ev": r["ev_ad"], "dep": r["dep_ad"],
+                    "lig": r["lig_kodu"], "pazar": p["pazar"], "secim": p["en_muhtemel"],
+                    "oran": o, "olasilik": p["olasilik"], "uyum": p["uyum"],
+                    "sinyal_sayisi": p["sinyal_sayisi"],
+                    "benzer_mac": benzer["mac_sayisi"] if benzer else 0,
+                })
+
+        adaylar.sort(key=lambda a: -a["olasilik"])
+        secimler = adaylar[:SECIM_ADET]
+        for a in secimler:
+            ek = c.execute(EK, [a["id"]]).fetchone() or {}
+            a["lig"] = ek.get("lig_ad") or a["lig"]
+
+    veri = {"olusturma": tr(datetime.now(timezone.utc)), "taranan": len(maclar_), "secimler": secimler}
+    SECIM_ONBELLEK.update(zaman=time.time(), veri=veri)
+    return veri
