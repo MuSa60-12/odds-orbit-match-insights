@@ -16,14 +16,42 @@ export function marketOf(key: MarketKey) {
   return MARKETS.find((m) => m.key === key) ?? MARKETS[0];
 }
 
-export interface HistoricMatch {
-  /** Açılış oranları; au25 = 2,5 Üst oranı */
-  odds: Record<MarketKey, number>;
-  home: number;
-  away: number;
+export type MatchOdds = Record<MarketKey, number>;
+
+/** Analizin hangi oranlara dayanacağı: açılış ya da kapanış. */
+export const STAGES = [
+  { key: "acilis", label: "Açılış" },
+  { key: "kapanis", label: "Kapanış" },
+] as const;
+
+export type OddsStage = (typeof STAGES)[number]["key"];
+
+export function isStage(v: unknown): v is OddsStage {
+  return STAGES.some((s) => s.key === v);
 }
 
-/** Girilen oranın ± bu kadar yakınındaki açılış oranları eşleşir. */
+export function stageLabel(stage: OddsStage): string {
+  return STAGES.find((s) => s.key === stage)?.label ?? "Açılış";
+}
+
+export interface HistoricMatch {
+  /** Açılış oranları; au25 = 2,5 Üst oranı */
+  odds: MatchOdds;
+  /** Kapanış oranları (bilinmiyorsa yok; kapanış analizine girmez) */
+  closeOdds?: MatchOdds;
+  home: number;
+  away: number;
+  /** İlk yarı skoru (yoksa İY analizlerine girmez) */
+  htHome?: number;
+  htAway?: number;
+}
+
+/** Maçın seçilen aşamadaki oranları; o aşamanın oranı yoksa undefined. */
+export function oddsAt(m: HistoricMatch, stage: OddsStage): MatchOdds | undefined {
+  return stage === "kapanis" ? m.closeOdds : m.odds;
+}
+
+/** Girilen oranın ± bu kadar yakınındaki oranlar eşleşir. */
 export const ODD_TOLERANCE = 0.05;
 export const MIN_ODD = 1.01;
 export const MAX_ODD = 100;
@@ -61,8 +89,16 @@ export interface OddsAnalysis {
   rows: OutcomeRow[];
 }
 
-export function analyzeOdds(matches: HistoricMatch[], market: MarketKey, odd: number): OddsAnalysis {
-  const sample = matches.filter((m) => Math.abs(m.odds[market] - odd) <= ODD_TOLERANCE + 1e-9);
+export function analyzeOdds(
+  matches: HistoricMatch[],
+  market: MarketKey,
+  odd: number,
+  stage: OddsStage = "acilis",
+): OddsAnalysis {
+  const sample = matches.filter((m) => {
+    const o = oddsAt(m, stage);
+    return o !== undefined && Math.abs(o[market] - odd) <= ODD_TOLERANCE + 1e-9;
+  });
   const total = sample.length;
   const rows = OUTCOMES.map((o) => {
     const hits = sample.filter(o.hit).length;

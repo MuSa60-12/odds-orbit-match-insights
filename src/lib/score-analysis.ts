@@ -1,4 +1,4 @@
-import type { HistoricMatch } from "@/lib/odds-analysis";
+import { oddsAt, type HistoricMatch, type OddsStage } from "@/lib/odds-analysis";
 
 export interface ScoreOdds {
   ms1?: number;
@@ -52,10 +52,17 @@ export function hasAnyOdd(odds: ScoreOdds): boolean {
   return ODD_KEYS.some((k) => odds[k] !== undefined);
 }
 
-export function analyzeScores(matches: HistoricMatch[], odds: ScoreOdds): ScoreAnalysis {
+export function analyzeScores(
+  matches: HistoricMatch[],
+  odds: ScoreOdds,
+  stage: OddsStage = "acilis",
+): ScoreAnalysis {
   const active = ODD_KEYS.filter((k) => odds[k] !== undefined);
   const near = (tol: number) =>
-    matches.filter((m) => active.every((k) => Math.abs(m.odds[k] - (odds[k] as number)) <= tol + 1e-9));
+    matches.filter((m) => {
+      const o = oddsAt(m, stage);
+      return o !== undefined && active.every((k) => Math.abs(o[k] - (odds[k] as number)) <= tol + 1e-9);
+    });
 
   let tolerance: number = SCORE_TOLERANCES[0];
   let sample: HistoricMatch[] = [];
