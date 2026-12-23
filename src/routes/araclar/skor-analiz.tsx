@@ -2,10 +2,9 @@ import { useMemo } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { MatchOddsForm } from "@/components/site/MatchOddsForm";
 import { PageHeader } from "@/components/site/PageHeader";
-import { bultenMatches } from "@/data/bulten";
-import { getHistory } from "@/data/history";
 import { formatOdd, pageHead } from "@/data/site";
 import { stageLabel } from "@/lib/odds-analysis";
+import { useHistory, useTodayMatches } from "@/lib/real-data";
 import { ODD_KEYS, ODD_LABELS, oddsOf, stageOf, validateOddsSearch } from "@/lib/odds-search";
 import { analyzeScores, hasAnyOdd, type ScoreRow } from "@/lib/score-analysis";
 import { cn } from "@/lib/utils";
@@ -72,11 +71,12 @@ function Page() {
   const active = useMemo(() => oddsOf(search), [search]);
   const stage = stageOf(search);
   const stageName = stageLabel(stage);
-  const fixture = bultenMatches.find((f) => f.id === search.mac);
+  const fixture = useTodayMatches().find((f) => f.id === search.mac);
 
+  const history = useHistory(hasAnyOdd(active) ? active : null, stage);
   const result = useMemo(
-    () => (hasAnyOdd(active) ? analyzeScores(getHistory(), active, stage) : null),
-    [active, stage],
+    () => (history.data ? analyzeScores(history.data, active, stage) : null),
+    [history.data, active, stage],
   );
 
   return (
@@ -91,6 +91,8 @@ function Page() {
         <MatchOddsForm initial={search} onSubmit={(next) => void navigate({ to: ".", search: next })} />
 
         <div aria-live="polite" className="mt-8 grid gap-5">
+          {history.loading && <p className="text-sm text-muted-foreground">Arşiv taranıyor…</p>}
+          {history.error && <p className="text-sm text-destructive">{history.error}</p>}
           {result && (
             <>
               <div className="rounded-2xl border bg-card px-5 py-4 sm:px-6">
