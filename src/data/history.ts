@@ -61,8 +61,20 @@ export function getHistory(): HistoricMatch[] {
     let htAway = 0;
     for (let g = 0; g < home; g++) if (rh() < 0.45) htHome++;
     for (let g = 0; g < away; g++) if (rh() < 0.45) htAway++;
+    const odds = { ms1: toOdd(p1), msx: toOdd(px), ms2: toOdd(p2), au25: toOdd(over), kg: toOdd(both) };
+    // Kapanış oranı: açılıştan en çok ±%8 sapar (ayrı tohum; açılış verileri değişmez).
+    const rc = mulberry32(31000 + i);
+    const drift = (o: number) => Math.max(1.01, Math.round(o * (1 + (rc() - 0.5) * 0.16) * 100) / 100);
+    const closeOdds = {
+      ms1: drift(odds.ms1),
+      msx: drift(odds.msx),
+      ms2: drift(odds.ms2),
+      au25: drift(odds.au25),
+      kg: drift(odds.kg),
+    };
     out.push({
-      odds: { ms1: toOdd(p1), msx: toOdd(px), ms2: toOdd(p2), au25: toOdd(over), kg: toOdd(both) },
+      odds,
+      closeOdds,
       home,
       away,
       htHome,
