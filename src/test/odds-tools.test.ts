@@ -25,6 +25,18 @@ describe("Oran analizi", () => {
     expect(r.rows.find((x) => x.selected)?.key).toBe("ms1");
   });
 
+  it("kapanış seçilince kapanış oranlarına bakar; kapanışı olmayan maçı almaz", () => {
+    const withClose = [
+      { ...match(1.5, 2, 0), closeOdds: { ms1: 1.8, msx: 3.5, ms2: 5, au25: 1.8, kg: 1.9 } },
+      { ...match(1.8, 0, 0), closeOdds: { ms1: 1.5, msx: 3.5, ms2: 5, au25: 1.8, kg: 1.9 } },
+      match(1.5, 1, 0),
+    ];
+    expect(analyzeOdds(withClose, "ms1", 1.5, "acilis").total).toBe(2);
+    const k = analyzeOdds(withClose, "ms1", 1.5, "kapanis");
+    expect(k.total).toBe(1);
+    expect(k.rows.find((x) => x.key === "msx")?.pct).toBe(100);
+  });
+
   it("virgüllü ve noktalı oranı kabul eder, geçersizi reddeder", () => {
     expect(parseOdd("1.50")).toBe(1.5);
     expect(parseOdd("1,50")).toBe(1.5);
