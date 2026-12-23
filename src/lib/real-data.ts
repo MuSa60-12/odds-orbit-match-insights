@@ -1,0 +1,123 @@
+import { useEffect, useState } from "react";
+import type { HistoricMatch, OddsStage } from "@/lib/odds-analysis";
+
+const API = "https://mac-takip-api.onrender.com";
+const KEY = "oranradar.apiKey";
+
+async function get<T>(path: string): Promise<T> {
+  let key = "";
+  try {
+    key = localStorage.getItem(KEY) ?? "";
+  } catch {
+    /* depolama kapalı */
+  }
+  const res = await fetch(API + path, { headers: { "X-Api-Key": key } });
+  if (res.status === 401)
+    throw new Error("Erişim anahtarı gerekli: alttaki Veri sekmesinden girin.");
+  if (!res.ok) throw new Error(`Sunucu hatası (${res.status})`);
+  return (await res.json()) as T;
+}
+
+type Row = (number | null)[];
+export type OddsQuery = Partial<Record<"ms1" | "msx" | "ms2" | "au25" | "kg", number>>;
+
+function toMatch(row: Row, stage: OddsStage): HistoricMatch {
+  const [ms1, msx, ms2, au25, kg, home, away, htHome, htAway] = row.map((v) => v ?? NaN);
+  const odds = { ms1: ms1!, msx: msx!, ms2: ms2!, au25: au25!, kg: kg! };
+  return {
+    odds,
+    ...(stage === "kapanis" ? { closeOdds: odds } : {}),
+    home: home!,
+    away: away!,
+    ...(Number.isNaN(htHome) || Number.isNaN(htAway) ? {} : { htHome: htHome!, htAway: htAway! }),
+  };
+}
+
+/** Arşivden girilen oranlara yakın gerçek maçlar. query null ise istek atılmaz. */
+export function useHistory(query: OddsQuery | null, stage: OddsStage) {
+  const path = query
+    ? `/benzer?${new URLSearchParams({
+        asama: stage,
+        ...Object.fromEntries(Object.entries(query).map(([k, v]) => [k, String(v)])),
+      }).toString()}`
+    : "";
+  const [state, setState] = useState<{ path: string; data?: HistoricMatch[]; error?: string }>({
+    path: "",
+  });
+
+  useEffect(() => {
+    if (!path) return;
+    let active = true;
+    get<{ maclar: Row[] }>(path)
+      .then((d) => active && setState({ path, data: d.maclar.map((r) => toMatch(r, stage)) }))
+      .catch(
+        (e: unknown) =>
+          active &&
+          setState({ path, error: e instanceof Error ? e.message : "Sunucuya ulaşılamadı." }),
+      );
+    return () => {
+      active = false;
+    };
+  }, [path, stage]);
+
+  const current = state.path === path ? state : { path };
+  return {
+    data: current.data,
+    error: current.error,
+    loading: path !== "" && !current.data && !current.error,
+  };
+}
+
+export interface Fixture {
+  id: string;
+  time: string;
+  home: string;
+  away: string;
+  open?: { ms1: number; msx: number; ms2: number } | undefined;
+  close?: { ms1: number; msx: number; ms2: number } | undefined;
+}
+
+type ApiMatch = {
+  id: number;
+  tarih: string;
+  ev: string;
+  dep: string;
+  bitti: boolean;
+  acilis: Record<string, unknown> | null;
+  kapanis: Record<string, unknown> | null;
+};
+
+const three = (o: Record<string, unknown> | null) => {
+  const [ms1, msx, ms2] = ["ms1", "msx", "ms2"].map((k) => Number(o?.[k]));
+  return ms1! > 1 && msx! > 1 && ms2! > 1 ? { ms1: ms1!, msx: msx!, ms2: ms2! } : undefined;
+};
+
+/** Bugünün bitmemiş, MS oranı olan maçları. */
+export function useTodayMatches(): Fixture[] {
+  const [list, setList] = useState<Fixture[]>([]);
+  useEffect(() => {
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
+    get<{ maclar: ApiMatch[] }>(`/maclar?bas=${today}&limit=1000`)
+      .then((d) =>
+        setList(
+          d.maclar
+            .filter((m) => !m.bitti)
+            .map((m) => ({
+              id: String(m.id),
+              time: new Date(m.tarih).toLocaleTimeString("tr-TR", {
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZone: "Europe/Istanbul",
+              }),
+              home: m.ev,
+              away: m.dep,
+              open: three(m.acilis),
+              close: three(m.kapanis ?? m.acilis),
+            }))
+            .filter((f) => f.open || f.close),
+        ),
+      )
+      .catch(() => undefined);
+  }, []);
+  return list;
+}
