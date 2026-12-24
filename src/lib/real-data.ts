@@ -267,3 +267,31 @@ export function useStandings(kod: string) {
   }, [kod]);
   return state.kod === kod ? state : { kod };
 }
+
+export interface LeagueDetail {
+  cizgiler: { ad: string; yuzde: number }[];
+  skorlar: { skor: string; adet: number; yuzde: number }[];
+  favori: { mac: number; yuzde: number };
+}
+
+/** Seçilen ligin ayrıntıları. */
+export function useLeagueDetail(kod: string) {
+  const [state, setState] = useState<{ kod: string; data?: LeagueDetail; error?: string }>({
+    kod: "",
+  });
+  useEffect(() => {
+    if (!kod) return;
+    let active = true;
+    get<LeagueDetail>(`/lig-detay?kod=${encodeURIComponent(kod)}`)
+      .then((data) => active && setState({ kod, data }))
+      .catch(
+        (e: unknown) =>
+          active &&
+          setState({ kod, error: e instanceof Error ? e.message : "Sunucuya ulaşılamadı." }),
+      );
+    return () => {
+      active = false;
+    };
+  }, [kod]);
+  return state.kod === kod ? state : { kod };
+}
