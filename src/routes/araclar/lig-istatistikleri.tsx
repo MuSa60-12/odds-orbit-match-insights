@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import {
@@ -10,11 +11,10 @@ import {
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/site/PageHeader";
 import { ResultBar } from "@/components/site/ResultBar";
-import { getMatches, LEAGUES } from "@/data/football";
+import { useLeagueStats } from "@/lib/real-data";
 import { pageHead } from "@/data/site";
 import {
   LEAGUE_SORT_KEYS,
-  leagueStats,
   sortLeagues,
   statsOf,
   type LeagueSortKey,
@@ -59,15 +59,20 @@ const HIGHLIGHTS: { title: string; value: (l: LeagueStats) => number; show: (l: 
 function Page() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const sortKey = LEAGUE_SORT_KEYS.find((k) => k === search.sirala) ?? "gol";
+  const sortKey = LEAGUE_SORT_KEYS.find((k) => k === search.sirala) ?? "mac";
   const dir: "asc" | "desc" =
     search.yon === "asc" || search.yon === "desc" ? search.yon : sortKey === "lig" ? "asc" : "desc";
 
-  const matches = getMatches();
-  const overall = statsOf(matches);
-  const leagues = leagueStats(matches);
-  const rows = sortLeagues(leagues, sortKey, dir);
-  const countryOf = (league: string) => LEAGUES.find((l) => l.name === league)?.country ?? "";
+  const { data, error } = useLeagueStats();
+  const overall = data?.genel ?? statsOf([]);
+  const leagues = data?.ligler ?? [];
+  const countryOf = (league: string) => leagues.find((l) => l.league === league)?.country ?? "";
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLocaleLowerCase("tr-TR");
+  const rows = (sortLeagues(leagues, sortKey, dir) as typeof leagues).filter(
+    (l) => !q || `${countryOf(l.league)} ${l.league}`.toLocaleLowerCase("tr-TR").includes(q),
+  );
+  const note = error ?? (data ? "Arşiv ve bültendeki tüm ligler · öne çıkanlarda en az 20 maç" : "Yükleniyor…");
 
   const sortBy = (key: LeagueSortKey) => {
     const next = key === sortKey ? (dir === "asc" ? "desc" : "asc") : key === "lig" ? "asc" : "desc";
@@ -81,6 +86,16 @@ function Page() {
         title="Lig İstatistikleri"
         description="Liglerin gol eğilimini ve maç sonucu dağılımını yan yana görün, istediğiniz sütuna göre sıralayın."
       />
+      <p className="px-4 pt-4 text-center text-sm text-muted-foreground">{note}</p>
+      <div className="mx-auto w-full max-w-4xl px-4 pt-3">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Tabloda ülke veya lig ara"
+          aria-label="Tabloda ülke veya lig ara"
+          className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"
+        />
+      </div>
 
       <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6">
         <div className="grid gap-4 md:grid-cols-2">
@@ -133,7 +148,8 @@ function Page() {
             <div key={h.title} className="rounded-xl border bg-card p-5">
               <h3 className="text-sm font-bold text-card-foreground">{h.title}</h3>
               <ol className="mt-3 grid gap-2.5">
-                {[...leagues]
+                {leagues
+                  .filter((l) => l.matches >= 20)
                   .sort((a, b) => h.value(b) - h.value(a))
                   .slice(0, 3)
                   .map((l, i) => (
