@@ -156,3 +156,65 @@ export function useSummary() {
   }, []);
   return state;
 }
+
+export interface Move {
+  id: string;
+  day: "dun" | "bugun" | "yarin";
+  time: string;
+  country: string;
+  league: string;
+  home: string;
+  away: string;
+  market: "ms1" | "msx" | "ms2" | "au25" | "kg";
+  open: number;
+  current: number;
+}
+
+type ApiMove = {
+  id: number;
+  gun: Move["day"];
+  saat: string;
+  ulke: string;
+  lig: string;
+  ev: string;
+  dep: string;
+  pazarlar: Partial<Record<Move["market"], [number, number]>>;
+};
+
+/** Her maç ve pazar için ilk görülen → son kayıtlı oran. */
+export function useMoves() {
+  const [state, setState] = useState<{ rows: Move[]; note: string }>({
+    rows: [],
+    note: "Yükleniyor…",
+  });
+  useEffect(() => {
+    let active = true;
+    get<{ maclar: ApiMove[] }>("/hareketler")
+      .then((d) => {
+        const rows = d.maclar.flatMap((m) =>
+          Object.entries(m.pazarlar).map(([market, [open, current]]) => ({
+            id: `${m.id}-${market}`,
+            day: m.gun,
+            time: m.saat,
+            country: m.ulke,
+            league: m.lig,
+            home: m.ev,
+            away: m.dep,
+            market: market as Move["market"],
+            open,
+            current,
+          })),
+        );
+        if (active) setState({ rows, note: "" });
+      })
+      .catch(
+        (e: unknown) =>
+          active &&
+          setState({ rows: [], note: e instanceof Error ? e.message : "Sunucuya ulaşılamadı." }),
+      );
+    return () => {
+      active = false;
+    };
+  }, []);
+  return state;
+}
