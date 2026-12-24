@@ -1376,3 +1376,89 @@ def hareketler_listesi():
                 "ev": m["ev_ad"], "dep": m["dep_ad"], "pazarlar": pazarlar,
             })
     return {"maclar": sonuc}
+
+
+# --- Lig istatistikleri (son 12 ay) ------------------------------------------
+LIG_ONBELLEK = {"zaman": 0.0, "veri": None}
+BITEN = "m.skor_ev is not null and m.skor_dep is not null and m.tarih < now() - interval '150 minutes'"
+LIG_KOD = "coalesce(m.lig_kodu::text, 'id' || m.lig_id::text, '?')"
+
+
+def _olcum():
+    def oran(kosul):
+        return f"coalesce(round(100 * avg(({kosul})::int) filter (where {BITEN}), 1), 0)"
+
+    def ort(ifade):
+        return f"coalesce(round(avg({ifade}) filter (where {BITEN}), 2), 0)"
+
+    return (f'count(*) filter (where {BITEN}) as matches, '
+            f'{ort("m.skor_ev + m.skor_dep")} as "goalsAvg", {ort("m.skor_ev")} as "homeGoalsAvg", '
+            f'{ort("m.skor_dep")} as "awayGoalsAvg", {oran("m.skor_ev + m.skor_dep > 2")} as "overPct", '
+            f'{oran("m.skor_ev > 0 and m.skor_dep > 0")} as "bttsPct", {oran("m.skor_ev > m.skor_dep")} as "homePct", '
+            f'{oran("m.skor_ev = m.skor_dep")} as "drawPct", {oran("m.skor_ev < m.skor_dep")} as "awayPct"')
+
+
+def _sayilar(r):
+    return {k: float(v) if isinstance(v, Decimal) else v for k, v in r.items()}
+
+
+@app.get("/lig-istatistik", dependencies=[Depends(yetki)])
+def lig_istatistik():
+    """Arsivde veya bultende maci olan TUM ligler; sayilar biten maclardan."""
+    if LIG_ONBELLEK["veri"] and time.time() - LIG_ONBELLEK["zaman"] < 3600:
+        return LIG_ONBELLEK["veri"]
+    with db() as c:
+        genel = c.execute("select " + _olcum() + " from matches m").fetchone()
+        rows = c.execute(
+            "select " + LIG_KOD + " as kod, mode() within group (order by l.ad) as ad,"
+            " mode() within group (order by l.ulke) as ulke, " + _olcum() +
+            " from matches m left join leagues l on l.id = m.lig_id group by 1"
+        ).fetchall()
+    ligler, adlar = [], set()
+    for r in rows:
+        r = _sayilar(r)
+        kod, ad, ulke = r.pop("kod"), r.pop("ad"), r.pop("ulke")
+        ad = ad or ("Bilinmeyen lig" if kod == "?" else f"Lig {kod}")
+        if ad in adlar:
+            ad = f"{ad} ({ulke or kod})"
+        if ad in adlar:
+            ad = f"{ad} #{kod}"
+        adlar.add(ad)
+        ligler.append({"kod": kod, "league": ad, "country": ulke or "", **r})
+    ligler.sort(key=lambda x: (x["country"], x["league"]))
+    veri = {"genel": _sayilar(genel) if genel["matches"] else None, "ligler": ligler}
+    LIG_ONBELLEK.update(zaman=time.time(), veri=veri)
+    return veri
+
+
+@app.get("/puan", dependencies=[Depends(yetki)])
+def puan_durumu(kod: str = Query(..., max_length=20)):
+    """Ligin son sezonundaki biten maclardan puan tablosu."""
+    lig = " where " + LIG_KOD + " = %s and " + BITEN
+    with db() as c:
+        son = c.execute("select m.sezon from matches m" + lig + " and m.sezon is not null"
+                        " order by m.tarih desc limit 1", [kod]).fetchone()
+        if son:
+            sezon = son["sezon"]
+            bas = c.execute("select min(m.tarih) as t from matches m" + lig + " and m.sezon = %s",
+                            [kod, sezon]).fetchone()["t"]
+            kosul, par = " and (m.sezon = %s or (m.sezon is null and m.tarih >= %s))", [kod, sezon, bas]
+        else:  # sezon bilgisi yok: son 12 ay
+            sezon, kosul, par = None, " and m.tarih > now() - interval '365 days'", [kod]
+        maclar_ = c.execute(
+            "select m.ev_id, m.ev_ad, m.dep_id, m.dep_ad, m.skor_ev, m.skor_dep from matches m"
+            + lig + kosul + " order by m.tarih", par).fetchall()
+    tablo = {}
+    for m in maclar_:
+        for kim, ad, atti, yedi in ((m["ev_id"], m["ev_ad"], m["skor_ev"], m["skor_dep"]),
+                                    (m["dep_id"], m["dep_ad"], m["skor_dep"], m["skor_ev"])):
+            t = tablo.setdefault(kim if kim is not None else ad,
+                                 {"o": 0, "g": 0, "b": 0, "m": 0, "a": 0, "y": 0, "p": 0})
+            t["takim"] = ad
+            t["o"] += 1
+            t["a"] += atti
+            t["y"] += yedi
+            t["g" if atti > yedi else "b" if atti == yedi else "m"] += 1
+            t["p"] += 3 if atti > yedi else 1 if atti == yedi else 0
+    return {"sezon": sezon, "tablo": sorted(
+        tablo.values(), key=lambda t: (-t["p"], t["y"] - t["a"], -t["a"], t["takim"]))}
