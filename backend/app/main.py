@@ -1499,3 +1499,38 @@ def lig_detay(kod: str = Query(..., max_length=20)):
         "skorlar": [{"skor": s["skor"], "adet": s["adet"], "yuzde": yuzde(s["adet"], n)} for s in skorlar],
         "favori": {"mac": fav["n"], "yuzde": yuzde(fav["k"], fav["n"])},
     }
+
+
+# --- Takim istatistikleri -----------------------------------------------------
+@app.get("/takimlar", dependencies=[Depends(yetki)])
+def takim_listesi(kod: Optional[str] = Query(None, max_length=20), q: Optional[str] = Query(None, max_length=40)):
+    """Bir ligin (kod) ya da adi aranan (q) takimlar. Bultendeki maclar da sayilir."""
+    if not kod and not (q and len(q.strip()) >= 2):
+        raise HTTPException(400, "lig ya da en az 2 harf gerekli")
+    taraf = []
+    for k, a in (("ev_id", "ev_ad"), ("dep_id", "dep_ad")):
+        kosul = LIG_KOD + " = %s" if kod else f"m.{a} ilike %s"
+        taraf.append(f"select m.{k} as id, m.{a} as ad, m.tarih, {BITEN} as bitti from matches m"
+                     f" where m.{k} is not null and {kosul}")
+    deger = kod if kod else f"%{q.strip()}%"
+    # BITEN icindeki '%' yok; parametreler iki taraf icin ayni
+    with db() as c:
+        rows = c.execute(
+            "select id, (array_agg(ad order by tarih desc))[1] as ad, count(*) filter (where bitti) as mac"
+            " from (" + " union all ".join(taraf) + ") t group by id order by ad limit 200",
+            [deger, deger],
+        ).fetchall()
+    return rows
+
+
+@app.get("/takim", dependencies=[Depends(yetki)])
+def takim_detay(id: str = Query(..., max_length=20)):
+    """Takimin biten tum maclari (yeniden eskiye)."""
+    with db() as c:
+        rows = c.execute(
+            "select m.tarih, m.ev_id::text = %s as evde, m.ev_ad, m.dep_ad, m.skor_ev, m.skor_dep,"
+            " m.iy_ev, m.iy_dep, l.ad as lig from matches m left join leagues l on l.id = m.lig_id"
+            " where (m.ev_id::text = %s or m.dep_id::text = %s) and " + BITEN + " order by m.tarih desc",
+            [id, id, id],
+        ).fetchall()
+    return [{**r, "tarih": tr(r["tarih"])} for r in rows]
