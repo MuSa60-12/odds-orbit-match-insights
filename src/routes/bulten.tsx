@@ -190,12 +190,15 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
 
-  async function toggle() {
-    if (open) return setOpen(false);
+  const [engine, setEngine] = useState("");
+
+  async function toggle(name: string) {
+    if (open && engine === name) return setOpen(false);
+    setEngine(name);
     setOpen(true);
-    setText("Storm inceliyor…");
+    setText("İnceleniyor…");
     try {
-      const d = await get<{ metin: string }>(`/mac/${m.id}/analiz?motor=storm`);
+      const d = await get<{ metin: string }>(`/mac/${m.id}/analiz?motor=${name}`);
       setText(d.metin.replaceAll("**", ""));
     } catch {
       setText("Bu maç için analiz alınamadı.");
@@ -213,7 +216,7 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
       {odds ? (
         <>
           <p className="mt-2 text-xs text-muted-foreground">
-            {m.kapanis ? "Kapanış oranı" : "Açılış oranı"}
+            {!m.kapanis ? "Açılış oranı" : m.bitti ? "Kapanış oranı" : "Güncel oran"}
           </p>
           <dl className="mt-1 grid grid-cols-3 gap-2 text-center sm:grid-cols-6">
             {COLUMNS.map(([label, k]) => (
@@ -223,9 +226,17 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
               </div>
             ))}
           </dl>
-          <Button variant="outline" className="mt-3" onClick={() => void toggle()}>
-            {open ? "Analizi kapat" : "Storm analizi"}
-          </Button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {["storm", "gemini", "evren"].map((name) => (
+              <Button
+                key={name}
+                variant={open && engine === name ? "default" : "outline"}
+                onClick={() => void toggle(name)}
+              >
+                {name === "storm" ? "Storm" : name === "gemini" ? "Gemini" : "EVREN"}
+              </Button>
+            ))}
+          </div>
           {open && <p className="mt-3 whitespace-pre-line text-sm text-foreground">{text}</p>}
         </>
       ) : (
