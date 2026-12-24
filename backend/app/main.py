@@ -1462,3 +1462,40 @@ def puan_durumu(kod: str = Query(..., max_length=20)):
             t["p"] += 3 if atti > yedi else 1 if atti == yedi else 0
     return {"sezon": sezon, "tablo": sorted(
         tablo.values(), key=lambda t: (-t["p"], t["y"] - t["a"], -t["a"], t["takim"]))}
+
+
+@app.get("/lig-detay", dependencies=[Depends(yetki)])
+def lig_detay(kod: str = Query(..., max_length=20)):
+    """Bir ligin gol cizgileri, en sik skorlari ve favori basarisi."""
+    kosul = " from matches m where " + LIG_KOD + " = %s and " + BITEN
+    with db() as c:
+        cizgi = c.execute(
+            "select count(*) as n,"
+            " count(*) filter (where m.skor_ev + m.skor_dep > 0) as u05,"
+            " count(*) filter (where m.skor_ev + m.skor_dep > 1) as u15,"
+            " count(*) filter (where m.skor_ev + m.skor_dep > 2) as u25,"
+            " count(*) filter (where m.skor_ev + m.skor_dep > 3) as u35,"
+            " count(*) filter (where m.skor_ev + m.skor_dep > 4) as u45,"
+            " count(*) filter (where m.iy_ev is not null and m.iy_dep is not null) as iy_n,"
+            " count(*) filter (where m.iy_ev + m.iy_dep > 0) as iy05" + kosul, [kod]).fetchone()
+        skorlar = c.execute(
+            "select m.skor_ev || '-' || m.skor_dep as skor, count(*) as adet" + kosul +
+            " group by 1 order by 2 desc, 1 limit 6", [kod]).fetchall()
+        fav = c.execute(
+            "select count(*) as n, count(*) filter (where"
+            " (o.ms1 < o.ms2 and m.skor_ev > m.skor_dep) or (o.ms2 < o.ms1 and m.skor_dep > m.skor_ev)) as k"
+            " from matches m join lateral (select ms1, ms2 from odds_snapshots s where s.mac_id = m.id"
+            " and s.asama in ('arsiv', 'acilis') and s.ms1 > 1 and s.ms2 > 1 limit 1) o on o.ms1 <> o.ms2"
+            " where " + LIG_KOD + " = %s and " + BITEN, [kod]).fetchone()
+
+    def yuzde(a, b):
+        return round(100 * a / b, 1) if b else 0
+
+    n = cizgi["n"]
+    cizgiler = [{"ad": f"{i},5 Üst", "yuzde": yuzde(cizgi[f"u{i}5"], n)} for i in range(5)]
+    cizgiler.append({"ad": "İY 0,5 Üst", "yuzde": yuzde(cizgi["iy05"], cizgi["iy_n"])})
+    return {
+        "cizgiler": cizgiler,
+        "skorlar": [{"skor": s["skor"], "adet": s["adet"], "yuzde": yuzde(s["adet"], n)} for s in skorlar],
+        "favori": {"mac": fav["n"], "yuzde": yuzde(fav["k"], fav["n"])},
+    }
