@@ -1325,3 +1325,47 @@ def ana_sayfa_ozeti():
     }
     OZET_ONBELLEK.update(zaman=time.time(), veri=veri)
     return veri
+
+
+# --- Oran hareketleri: radar, dusen oranlar, acilis-kapanis -------------------
+HAREKET_PAZAR = {"ms1": "ms1", "msx": "msx", "ms2": "ms2", "au25": "au25_ust", "kg": "kg_var"}
+
+
+@app.get("/hareketler", dependencies=[Depends(yetki)])
+def hareketler_listesi():
+    """Dun, bugun ve yarinin iki orani da kayitli maclari (pazar basina ilk ve son oran)."""
+    bugun = datetime.now(TR).date()
+    bas = datetime.combine(bugun - timedelta(days=1), datetime.min.time(), TR)
+    sonuc = []
+    with db() as c:
+        rows = c.execute(
+            SECIM + " where m.tarih >= %s and m.tarih < %s and a.mac_id is not null"
+            " and (k.mac_id is not null or r.mac_id is not null) order by m.tarih",
+            [bas, bas + timedelta(days=3)],
+        ).fetchall()
+        ligler = {
+            x["lig_kodu"]: (x["ulke"], x["ad"])
+            for x in c.execute(
+                "select m.lig_kodu, mode() within group (order by l.ad) as ad,"
+                " mode() within group (order by l.ulke) as ulke"
+                " from matches m left join leagues l on l.id = m.lig_id"
+                " where m.lig_kodu = any(%s) group by m.lig_kodu",
+                [list({m["lig_kodu"] for m in rows if m["lig_kodu"] is not None})],
+            ).fetchall()
+        }
+        for m in rows:
+            pazarlar = {}
+            for ad, alan in HAREKET_PAZAR.items():
+                ilk, son = m["acilis"].get(alan), m["kapanis"].get(alan)
+                if ilk and son and ilk > 1 and son > 1:
+                    pazarlar[ad] = [float(ilk), float(son)]
+            if not pazarlar:
+                continue
+            ulke, lig = ligler.get(m["lig_kodu"], (None, None))
+            yerel = m["tarih"].astimezone(TR)
+            sonuc.append({
+                "id": m["id"], "gun": ("dun", "bugun", "yarin")[(yerel.date() - bugun).days + 1],
+                "saat": yerel.strftime("%H:%M"), "ulke": ulke or "Diğer", "lig": lig or "Diğer",
+                "ev": m["ev_ad"], "dep": m["dep_ad"], "pazarlar": pazarlar,
+            })
+    return {"maclar": sonuc}
