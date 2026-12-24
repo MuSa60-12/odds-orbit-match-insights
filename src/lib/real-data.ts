@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { LeagueStats, MatchStats } from "@/lib/football-stats";
 import type { HistoricMatch, OddsStage } from "@/lib/odds-analysis";
 
 const API = "https://mac-takip-api.onrender.com";
@@ -217,4 +218,52 @@ export function useMoves() {
     };
   }, []);
   return state;
+}
+
+export interface LeagueSummary {
+  genel: MatchStats | null;
+  ligler: (LeagueStats & { kod: string; country: string })[];
+}
+
+/** Son 12 ayın lig istatistikleri. */
+export function useLeagueStats() {
+  const [state, setState] = useState<{ data?: LeagueSummary; error?: string }>({});
+  useEffect(() => {
+    let active = true;
+    get<LeagueSummary>("/lig-istatistik")
+      .then((data) => active && setState({ data }))
+      .catch(
+        (e: unknown) =>
+          active && setState({ error: e instanceof Error ? e.message : "Sunucuya ulaşılamadı." }),
+      );
+    return () => {
+      active = false;
+    };
+  }, []);
+  return state;
+}
+
+export interface Standings {
+  sezon: string | number | null;
+  tablo: { takim: string; o: number; g: number; b: number; m: number; a: number; y: number; p: number }[];
+}
+
+/** Seçilen ligin puan tablosu. */
+export function useStandings(kod: string) {
+  const [state, setState] = useState<{ kod: string; data?: Standings; error?: string }>({ kod: "" });
+  useEffect(() => {
+    if (!kod) return;
+    let active = true;
+    get<Standings>(`/puan?kod=${encodeURIComponent(kod)}`)
+      .then((data) => active && setState({ kod, data }))
+      .catch(
+        (e: unknown) =>
+          active &&
+          setState({ kod, error: e instanceof Error ? e.message : "Sunucuya ulaşılamadı." }),
+      );
+    return () => {
+      active = false;
+    };
+  }, [kod]);
+  return state.kod === kod ? state : { kod };
 }
