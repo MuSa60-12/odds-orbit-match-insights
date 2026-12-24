@@ -295,3 +295,41 @@ export function useLeagueDetail(kod: string) {
   }, [kod]);
   return state.kod === kod ? state : { kod };
 }
+
+export interface TeamRow {
+  id: number;
+  ad: string;
+  mac: number;
+}
+
+export interface TeamMatch {
+  tarih: string;
+  evde: boolean;
+  ev_ad: string;
+  dep_ad: string;
+  skor_ev: number;
+  skor_dep: number;
+  iy_ev: number | null;
+  iy_dep: number | null;
+  lig: string | null;
+}
+
+/** path boşsa istek atılmaz. */
+export function useApi<T>(path: string) {
+  const [state, setState] = useState<{ path: string; data?: T; error?: string }>({ path: "" });
+  useEffect(() => {
+    if (!path) return;
+    let active = true;
+    get<T>(path)
+      .then((data) => active && setState({ path, data }))
+      .catch(
+        (e: unknown) =>
+          active &&
+          setState({ path, error: e instanceof Error ? e.message : "Sunucuya ulaşılamadı." }),
+      );
+    return () => {
+      active = false;
+    };
+  }, [path]);
+  return state.path === path ? state : { path };
+}
