@@ -494,6 +494,27 @@ def kapanis(min_dk=1, max_dk=16):
     zenginlestir(hedef, "kapanis", False)
 
 
+def guncel():
+    """Bugun ve yarinin baslamamis maclarinin son oranini yazar.
+    'kapanis' satirina yazilir; maca yakin kapanis calismasi uzerine son degeri yazar."""
+    simdi = datetime.now(TR)
+    kay, hata = [], 0
+    for i in (-1, 0, 1):  # gece yarisi sonrasi maclar onceki gunun programindadir
+        try:
+            kay += gun_cek(simdi.date() + timedelta(days=i))
+        except Exception as e:
+            hata += 1
+            print("HATA", i, e)
+    if hata == 3:
+        sys.exit(1)
+    hedef = tekil([k for k in kay if k["ms1"] is not None and k["tarih"] > simdi + timedelta(minutes=16)])
+    with baglan() as c, c.cursor() as cur:
+        maclari_yaz(cur, hedef)
+        oran_yaz(cur, hedef, "kapanis")
+        c.commit()
+    print(len(hedef), "macin guncel orani yazildi")
+
+
 def sonuc():
     bugun = datetime.now(TR).date()
     kay = []
@@ -698,12 +719,12 @@ def sayim():
         time.sleep(1)
 
 
-MODLAR = {"acilis": acilis, "kapanis": kapanis, "sonuc": sonuc, "teshis": teshis, "deneme": deneme, "sayim": sayim}
+MODLAR = {"guncel": guncel, "acilis": acilis, "kapanis": kapanis, "sonuc": sonuc, "teshis": teshis, "deneme": deneme, "sayim": sayim}
 
 if __name__ == "__main__":
     mod = sys.argv[1] if len(sys.argv) > 1 else "kapanis"
     if mod not in MODLAR:
-        sys.exit("mod: acilis, kapanis, sonuc, teshis, deneme veya sayim")
+        sys.exit("mod: guncel, acilis, kapanis, sonuc, teshis, deneme veya sayim")
     IZIN = izinli_ligler() if mod not in ("teshis", "deneme", "sayim") else None
     print("izinli lig:", "filtre yok" if IZIN is None else len(IZIN))
     MODLAR[mod]()
