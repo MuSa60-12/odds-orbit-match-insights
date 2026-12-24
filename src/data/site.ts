@@ -75,11 +75,10 @@ export interface Tool {
 
 export const tools: Tool[] = [
   { slug: "oran-analizi-yap", title: "Oran Analizi Yap", description: "Market ve açılış oranını girin, geçmişte hangi sonuçlarla bittiğini görün.", category: "oran-analizi", icon: History, featured: true },
-  { slug: "skor-analiz", title: "Skor Analizi", description: "Bültenden maç seçin ya da oran girin; İY, MS ve İY/MS skor olasılıklarını görün.", category: "oran-analizi", icon: Sparkles, featured: true },
+  { slug: "skor-analiz", title: "Skor ve Benzer Maçlar", description: "Bültenden maç seçin ya da oran girin; İY, MS ve İY/MS skor olasılıklarını görün.", category: "oran-analizi", icon: Sparkles, featured: true },
   { slug: "acilis-kapanis", title: "Açılış – Kapanış Karşılaştırma", description: "Açılış ve kapanış oranları arasındaki farkı maç maç inceleyin.", category: "oran-analizi", icon: ArrowLeftRight, featured: true },
   { slug: "oran-radari", title: "Oran Radarı", description: "Oranı hareket eden maçları radar skoru ve anomali filtresiyle tarayın.", category: "oran-analizi", icon: TrendingUp, featured: true },
   { slug: "dusen-oranlar", title: "Düşen Oranlar", description: "Açılıştan bu yana oranı en çok düşen ve yükselen marketler.", category: "oran-analizi", icon: TrendingDown },
-  { slug: "benzer-oranli-maclar", title: "Benzer Oranlı Maçlar", description: "Aynı oran kombinasyonuna sahip geçmiş maçların sonuç dağılımı.", category: "oran-analizi", icon: Layers },
 
   { slug: "degerli-oran-bulucu", title: "Değerli Oran Bulucu", description: "Geçmiş verilere göre olması gerekenden yüksek kalan oranları bulur.", category: "akilli-araclar", icon: Gem, featured: true },
   { slug: "kupon-simulatoru", title: "Kupon Simülatörü", description: "Kuponunuzu geçmiş verilerle sınayın, olası sonuçları görün.", category: "akilli-araclar", icon: Calculator, featured: true },
