@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound, type ErrorComponentProps } from "@tans
 import { Button } from "@/components/ui/button";
 import { OddsMovers } from "@/components/site/OddsMovers";
 import { PageHeader } from "@/components/site/PageHeader";
+import { OpenCloseList } from "@/components/site/OpenCloseList";
 import { StormPicks } from "@/components/site/StormPicks";
 import { ToolCard } from "@/components/site/ToolCard";
 import { BRAND, getCategory, getTool, toolsOf } from "@/data/site";
@@ -14,7 +15,9 @@ export const Route = createFileRoute("/araclar/$slug")({
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
-      return { meta: [{ title: `Araç bulunamadı | ${BRAND}` }, { name: "robots", content: "noindex" }] };
+      return {
+        meta: [{ title: `Araç bulunamadı | ${BRAND}` }, { name: "robots", content: "noindex" }],
+      };
     }
     const title = `${loaderData.title} | ${BRAND}`;
     return {
@@ -75,6 +78,8 @@ function Page() {
       <section className="mx-auto w-full max-w-4xl px-4 py-14 sm:px-6">
         {tool.slug === "model-tahminleri" ? (
           <StormPicks />
+        ) : tool.slug === "acilis-kapanis" ? (
+          <OpenCloseList />
         ) : (
           <>
             <p className="mb-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">

@@ -32,7 +32,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MasaButton } from "@/components/site/MasaButton";
 import { PageHeader } from "@/components/site/PageHeader";
-import { radarMatches } from "@/data/radar";
+import { useMoves } from "@/lib/real-data";
 import { formatOdd, formatPct, pageHead } from "@/data/site";
 import { isMarketKey, MARKETS, marketOf } from "@/lib/odds-analysis";
 import {
@@ -42,6 +42,7 @@ import {
   STRONG_SCORE,
   summarizeRadar,
   type RadarDay,
+  type RadarMatch,
 } from "@/lib/radar";
 import { cn } from "@/lib/utils";
 
@@ -89,9 +90,6 @@ const DAYS: { key: RadarDay; label: string }[] = [
 ];
 const ALL = "tum";
 const uniq = (list: string[]) => [...new Set(list)].sort((a, b) => a.localeCompare(b, "tr"));
-const COUNTRIES = uniq(radarMatches.map((m) => m.country));
-const RADAR_MARKETS = MARKETS.filter((mk) => radarMatches.some((m) => m.market === mk.key));
-
 interface Filters {
   gun: RadarDay;
   q: string;
@@ -104,6 +102,17 @@ interface Filters {
 function Page() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const { rows: moves, note } = useMoves();
+  // Maç başına en büyük hareket; skor = |değişim %| × 5, en çok 100
+  const best = new Map<string, RadarMatch>();
+  for (const m of moves) {
+    const id = m.id.split("-")[0]!;
+    const score = Math.min(100, Math.round(Math.abs(movePct(m)) * 5));
+    if (score >= (best.get(id)?.score ?? 0)) best.set(id, { ...m, score });
+  }
+  const radarMatches = [...best.values()];
+  const COUNTRIES = uniq(radarMatches.map((m) => m.country));
+  const RADAR_MARKETS = MARKETS.filter((mk) => radarMatches.some((m) => m.market === mk.key));
 
   const day = DAYS.find((d) => d.key === search.gun)?.key ?? "bugun";
   const country = search.ulke && COUNTRIES.includes(search.ulke) ? search.ulke : ALL;
@@ -167,6 +176,7 @@ function Page() {
         title="Oran Radarı"
         description="Açılıştan bu yana oranı hareket eden maçları tarayın; güçlü hareketleri ve anormal değişimleri tek bakışta görün."
       />
+      {note && <p className="px-4 pt-4 text-center text-sm text-muted-foreground">{note}</p>}
 
       <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

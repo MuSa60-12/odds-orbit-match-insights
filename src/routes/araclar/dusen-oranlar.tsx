@@ -12,7 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MasaButton } from "@/components/site/MasaButton";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Sparkline } from "@/components/site/Sparkline";
-import { dropFixtures, getDropRows } from "@/data/dropping";
+import { useMoves } from "@/lib/real-data";
 import { formatOdd, formatPct, pageHead } from "@/data/site";
 import { useAnalysisTable } from "@/hooks/use-analysis-table";
 import {
@@ -114,10 +114,13 @@ function Page() {
     });
   };
 
-  const all = getDropRows();
+  const { rows: moves, note } = useMoves();
+  const all = moves.flatMap((m) =>
+    m.day === "yarin" ? [] : [{ ...m, day: m.day, series: [m.open, m.current] }],
+  );
   const dayRows = all.filter((r) => r.day === current.gun);
   const summary = summarizeDrops(dayRows);
-  const dayFixtures = dropFixtures.filter((f) => f.day === current.gun).length;
+  const dayFixtures = new Set(dayRows.map((r) => r.id.split("-")[0])).size;
   const rows = filterDrops(all, {
     day: current.gun,
     ...(current.yon !== ALL ? { direction: current.yon } : {}),
@@ -157,6 +160,7 @@ function Page() {
         title="Düşen Oranlar"
         description="Açılış oranı ile güncel oranı karşılaştırın; en sert düşen ve yükselen marketleri tek listede görün."
       />
+      {note && <p className="px-4 pt-4 text-center text-sm text-muted-foreground">{note}</p>}
 
       <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
