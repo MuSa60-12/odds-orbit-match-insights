@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from psycopg.rows import dict_row
 
 from app import storm2
+from app.evren import EVREN_SURUM, evren_analiz
 
 TR = ZoneInfo("Europe/Istanbul")
 BITIS = timedelta(minutes=120)  # baslangictan 120 dk sonra mac bitmis sayilir
@@ -631,11 +632,11 @@ def oran_ozeti(d):
 def analiz(
     mac_id: int,
     yenile: bool = False,
-    motor: str = Query("gemini", pattern="^(gemini|storm)$"),
+    motor: str = Query("gemini", pattern="^(gemini|storm|evren)$"),
 ):
     """Maci arsiv istatistikleriyle yorumlar. motor=storm: ucretsiz kendi motorumuz,
     motor=gemini: Gemini yapay zeka yorumu (kota sinirli)."""
-    model_adi = STORM_SURUM if motor == "storm" else ANALIZ_MODEL
+    model_adi = {"storm": STORM_SURUM, "evren": EVREN_SURUM}.get(motor, ANALIZ_MODEL)
     with db() as c:
         r = c.execute(SECIM + " where m.id = %s", [mac_id]).fetchone()
         if not r:
@@ -689,7 +690,13 @@ def analiz(
             ANALIZ_SAYAC["gun"], ANALIZ_SAYAC["adet"] = bugun, 0
         if ANALIZ_SAYAC["adet"] >= ANALIZ_LIMIT:
             raise HTTPException(429, f"günlük Gemini analiz sınırı doldu ({ANALIZ_LIMIT}); Storm'u dene")
-        metin = gemini_metin(baglam)
+        if motor == "evren":
+            yanit = evren_analiz(baglam, storm_metin)
+            metin = yanit["metin"]
+            if yanit.get("fallback"):  # yedek yanit onbellege ve sayaca yazilmaz
+                return {"metin": metin, "model": yanit["model"], "motor": motor, "onbellek": False}
+        else:
+            metin = gemini_metin(baglam)
         ANALIZ_SAYAC["adet"] += 1
     sonuc = {"metin": metin, "model": model_adi, "motor": motor, "onbellek": False}
     ANALIZ_ONBELLEK[anahtar] = sonuc
