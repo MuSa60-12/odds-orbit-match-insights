@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { MatchOddsForm } from "@/components/site/MatchOddsForm";
+import { SimilarSummary } from "@/components/site/SimilarSummary";
 import { PageHeader } from "@/components/site/PageHeader";
 import { formatOdd, pageHead } from "@/data/site";
 import { stageLabel } from "@/lib/odds-analysis";
@@ -39,7 +40,9 @@ function ScoreCard({ title, rows, total }: { title: string; rows: ScoreRow[]; to
                 i === 0 && "bg-primary/8",
               )}
             >
-              <span className="font-mono text-sm font-bold tabular-nums text-card-foreground">{r.label}</span>
+              <span className="font-mono text-sm font-bold tabular-nums text-card-foreground">
+                {r.label}
+              </span>
               <div
                 role="progressbar"
                 aria-label={`${r.label} gerçekleşme oranı`}
@@ -48,10 +51,15 @@ function ScoreCard({ title, rows, total }: { title: string; rows: ScoreRow[]; to
                 aria-valuemax={100}
                 className="h-2.5 overflow-hidden rounded-full bg-muted"
               >
-                <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, r.pct * 2)}%` }} />
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${Math.min(100, r.pct * 2)}%` }}
+                />
               </div>
               <div className="w-20 text-right">
-                <span className="font-mono text-sm font-bold tabular-nums text-card-foreground">{pctText(r.pct)}</span>
+                <span className="font-mono text-sm font-bold tabular-nums text-card-foreground">
+                  {pctText(r.pct)}
+                </span>
                 <span className="block text-[11px] text-muted-foreground">
                   {r.hits} / {total}
                 </span>
@@ -83,16 +91,20 @@ function Page() {
     <>
       <PageHeader
         eyebrow="Oran Analizi"
-        title="Skor Analizi"
+        title="Skor ve Benzer Maçlar"
         description="Bültenden bir maç seçin ya da oranları elle yazın. Benzer oranla açılan geçmiş maçlarda İY, MS ve İY/MS skorlarının dağılımını görün."
       />
 
       <section className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6">
-        <MatchOddsForm initial={search} onSubmit={(next) => void navigate({ to: ".", search: next })} />
+        <MatchOddsForm
+          initial={search}
+          onSubmit={(next) => void navigate({ to: ".", search: next })}
+        />
 
         <div aria-live="polite" className="mt-8 grid gap-5">
           {history.loading && <p className="text-sm text-muted-foreground">Arşiv taranıyor…</p>}
           {history.error && <p className="text-sm text-destructive">{history.error}</p>}
+          {history.data && <SimilarSummary history={history.data} active={active} stage={stage} />}
           {result && (
             <>
               <div className="rounded-2xl border bg-card px-5 py-4 sm:px-6">
@@ -111,7 +123,9 @@ function Page() {
                     {result.total.toLocaleString("tr-TR")} örnek maç
                   </span>{" "}
                   bulundu.
-                  {!result.enough && result.total > 0 && " Örnek sayısı az; sonuçları dikkatle yorumlayın."}
+                  {!result.enough &&
+                    result.total > 0 &&
+                    " Örnek sayısı az; sonuçları dikkatle yorumlayın."}
                 </p>
               </div>
 
