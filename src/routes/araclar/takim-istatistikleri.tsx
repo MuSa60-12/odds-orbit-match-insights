@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Button } from "@/components/ui/button";
 import { pageHead } from "@/data/site";
-import { useApi, useLeagueStats, type TeamMatch, type TeamRow } from "@/lib/real-data";
+import { useApi, useLeagueStats, type TeamMatch } from "@/lib/real-data";
 import { formatAvg, formatShare } from "@/lib/format";
 
 export const Route = createFileRoute("/araclar/takim-istatistikleri")({
@@ -122,86 +122,166 @@ function Detail({ id, name }: { id: string; name: string }) {
   );
 }
 
+const LETTERS = "ABCÇDEFGHIİJKLMNOÖPQRSŞTUÜVWXYZ#".split("");
+const FIRST = [
+  "Türkiye",
+  "Almanya",
+  "Fransa",
+  "Hollanda",
+  "İngiltere",
+  "İspanya",
+  "İtalya",
+  "Portekiz",
+];
+const rank = (c: string) => (FIRST.includes(c) ? FIRST.indexOf(c) : FIRST.length);
+const lower = (t: string) => t.toLocaleLowerCase("tr-TR");
+const letterOf = (name: string) => {
+  const first = name.charAt(0).toLocaleUpperCase("tr-TR");
+  return LETTERS.includes(first) ? first : "#";
+};
+const chip = (on: boolean) =>
+  `rounded-md border px-3 py-1.5 text-sm ${
+    on ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground"
+  }`;
+
+type Team = { id: number; name: string; count: number; league: string; country: string };
+
 function Picker() {
   const leagues = useLeagueStats();
-  const [country, setCountry] = useState("");
-  const [kod, setKod] = useState("");
+  const teams = useApi<[number, string, number, string][]>("/takim-dizini");
   const [query, setQuery] = useState("");
-  const [term, setTerm] = useState("");
-  // Her harfte istek atmamak için kısa bekleme
-  useEffect(() => {
-    const t = setTimeout(() => setTerm(query.trim()), 400);
-    return () => clearTimeout(t);
-  }, [query]);
+  const [letter, setLetter] = useState("");
+  const [country, setCountry] = useState("");
+  const [shown, setShown] = useState(8);
 
-  const all = leagues.data?.ligler ?? [];
-  const countries = [...new Set(all.map((l) => l.country).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, "tr"),
-  );
-  const path =
-    term.length >= 2
-      ? `/takimlar?q=${encodeURIComponent(term)}`
-      : kod
-        ? `/takimlar?kod=${encodeURIComponent(kod)}`
-        : "";
-  const teams = useApi<TeamRow[]>(path);
+  const byCode = new Map((leagues.data?.ligler ?? []).map((l) => [l.kod, l]));
+  const all: Team[] = (teams.data ?? []).map(([id, name, count, kod]) => ({
+    id,
+    name,
+    count,
+    league: byCode.get(kod)?.league ?? `Lig ${kod}`,
+    country: byCode.get(kod)?.country || "Diğer",
+  }));
+  const countries = new Map<string, number>();
+  for (const t of all) countries.set(t.country, (countries.get(t.country) ?? 0) + 1);
+  const names = [...countries.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "tr"));
+
+  const q = lower(query.trim());
+  const groups = new Map<string, Map<string, Team[]>>();
+  for (const t of all) {
+    if (country && t.country !== country) continue;
+    if (letter && letterOf(t.name) !== letter) continue;
+    if (q && !lower(t.name).includes(q)) continue;
+    const inCountry = groups.get(t.country) ?? new Map<string, Team[]>();
+    groups.set(t.country, inCountry);
+    inCountry.set(t.league, [...(inCountry.get(t.league) ?? []), t]);
+  }
+  const visible = names.filter((n) => groups.has(n));
+  const reset = () => setShown(8);
   const error = leagues.error ?? teams.error;
+  const loading = !error && (!teams.data || !leagues.data);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <input
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Takım ara (en az 2 harf)"
+        onChange={(e) => {
+          setQuery(e.target.value);
+          reset();
+        }}
+        placeholder="Takım ara (ör. Galatasaray)"
         aria-label="Takım ara"
         className={field}
       />
-      <select
-        value={country}
-        onChange={(e) => {
-          setCountry(e.target.value);
-          setKod("");
-        }}
-        aria-label="Ülke"
-        className={field}
-      >
-        <option value="">Tüm ülkeler</option>
-        {countries.map((c) => (
-          <option key={c}>{c}</option>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        {[
+          ["Takım", all.length],
+          ["Ülke", countries.size],
+          ["Lig", new Set(all.map((t) => `${t.country}/${t.league}`)).size],
+        ].map(([label, value]) => (
+          <div key={label} className={box}>
+            <p className="text-2xl font-bold text-primary">{Number(value).toLocaleString("tr-TR")}</p>
+            <p className="text-xs uppercase text-muted-foreground">{label}</p>
+          </div>
         ))}
-      </select>
-      <select
-        value={kod}
-        onChange={(e) => setKod(e.target.value)}
-        aria-label="Lig"
-        className={field}
-      >
-        <option value="">{leagues.data ? "Lig seçin" : "Yükleniyor…"}</option>
-        {all
-          .filter((l) => !country || l.country === country)
-          .map((l) => (
-            <option key={l.kod} value={l.kod}>
-              {l.country ? `${l.country} · ` : ""}
-              {l.league}
-            </option>
-          ))}
-      </select>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {["", ...LETTERS].map((l) => (
+          <button
+            key={l}
+            type="button"
+            onClick={() => {
+              setLetter(l);
+              reset();
+            }}
+            className={chip(letter === l)}
+          >
+            {l || "Tümü"}
+          </button>
+        ))}
+      </div>
+      <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+        {names.map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => {
+              setCountry(country === n ? "" : n);
+              reset();
+            }}
+            className={chip(country === n)}
+          >
+            {n} {countries.get(n)}
+          </button>
+        ))}
+      </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
-      {path && !teams.data && !teams.error && (
-        <p className="text-sm text-muted-foreground">Yükleniyor…</p>
+      {loading && <p className="text-sm text-muted-foreground">Yükleniyor…</p>}
+      {!loading && !error && visible.length === 0 && (
+        <p className="text-sm text-muted-foreground">Takım bulunamadı.</p>
       )}
-      {teams.data && <p className="text-sm text-muted-foreground">{teams.data.length} takım</p>}
-      {teams.data?.map((t) => (
-        <Link
-          key={t.id}
-          to="/araclar/takim-istatistikleri"
-          search={{ takim: String(t.id), ad: t.ad }}
-          className={`${box} flex justify-between gap-3 text-foreground`}
-        >
-          <span className="font-bold">{t.ad}</span>
-          <span className="text-xs text-muted-foreground">{t.mac} maç</span>
-        </Link>
-      ))}
+      {visible.slice(0, shown).map((n) => {
+        const inCountry = [...groups.get(n)!].sort((a, b) => b[1].length - a[1].length);
+        return (
+          <div key={n} className={`${box} space-y-3`}>
+            <div className="flex justify-between gap-3">
+              <h2 className="font-display text-2xl font-bold text-foreground">{n}</h2>
+              <span className="text-xs text-muted-foreground">
+                {inCountry.reduce((sum, [, list]) => sum + list.length, 0)} takım
+              </span>
+            </div>
+            {inCountry.map(([league, list]) => (
+              <details key={league} open={inCountry[0]![0] === league || !!q || !!country}>
+                <summary className="text-xs font-bold uppercase text-muted-foreground">
+                  {league} · {list.length}
+                </summary>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {list
+                    .sort((a, b) => a.name.localeCompare(b.name, "tr"))
+                    .map((t) => (
+                      <Link
+                        key={t.id}
+                        to="/araclar/takim-istatistikleri"
+                        search={{ takim: String(t.id), ad: t.name }}
+                        className="flex justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm text-foreground hover:border-primary"
+                      >
+                        <span className="truncate font-bold">{t.name}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {t.count} maç
+                        </span>
+                      </Link>
+                    ))}
+                </div>
+              </details>
+            ))}
+          </div>
+        );
+      })}
+      {visible.length > shown && (
+        <Button variant="outline" onClick={() => setShown(shown + 8)}>
+          Daha fazla ülke göster
+        </Button>
+      )}
     </div>
   );
 }
@@ -216,10 +296,10 @@ function Page() {
     <>
       <PageHeader
         eyebrow="İstatistik & Maçlar"
-        title="Takım İstatistikleri"
+        title="Futbol Takımları"
         description="Arşiv ve bültendeki tüm liglerin takımları."
       />
-      <section className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
+      <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
         {/* Seçici gizli tutulur; geri dönünce lig seçimi korunur */}
         <div hidden={!!takim}>
           <Picker />
