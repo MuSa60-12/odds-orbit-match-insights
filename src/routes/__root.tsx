@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { Navbar } from "../components/site/Navbar";
 import { Footer } from "../components/site/Footer";
 import { BottomNav } from "../components/site/BottomNav";
+import { KeyBanner } from "../components/site/KeyBanner";
 import { Toaster } from "../components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -141,6 +142,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <div className="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <Navbar />
+        <KeyBanner />
         <main className="flex flex-1 flex-col">
           <Outlet />
         </main>
