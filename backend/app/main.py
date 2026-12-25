@@ -1534,3 +1534,27 @@ def takim_detay(id: str = Query(..., max_length=20)):
             [id, id, id],
         ).fetchall()
     return [{**r, "tarih": tr(r["tarih"])} for r in rows]
+
+
+DIZIN_ONBELLEK = {"zaman": 0.0, "veri": None}
+
+
+@app.get("/takim-dizini", dependencies=[Depends(yetki)])
+def takim_dizini():
+    """Arsivde ve bultende maci olan tum takimlar; lig = en cok oynadigi lig."""
+    if DIZIN_ONBELLEK["veri"] and time.time() - DIZIN_ONBELLEK["zaman"] < 3600:
+        return DIZIN_ONBELLEK["veri"]
+    taraf = " union all ".join(
+        f"select m.{k} as id, m.{a} as ad, m.tarih, {LIG_KOD} as kod, {BITEN} as bitti"
+        f" from matches m where m.{k} is not null"
+        for k, a in (("ev_id", "ev_ad"), ("dep_id", "dep_ad"))
+    )
+    with db() as c:
+        rows = c.execute(
+            "select id, (array_agg(ad order by tarih desc))[1] as ad,"
+            " count(*) filter (where bitti) as mac, mode() within group (order by kod) as kod"
+            " from (" + taraf + ") t group by id"
+        ).fetchall()
+    veri = [[r["id"], r["ad"], r["mac"], r["kod"]] for r in rows if r["ad"]]
+    DIZIN_ONBELLEK.update(zaman=time.time(), veri=veri)
+    return veri
