@@ -241,7 +241,7 @@ def maclar(
 
 
 EK = """
-select m.iy_ev, m.iy_dep, m.sezon, l.ad as lig_ad, l.ulke as lig_ulke
+select m.ev_id, m.dep_id, m.iy_ev, m.iy_dep, m.sezon, l.ad as lig_ad, l.ulke as lig_ulke
 from matches m
 left join leagues l on l.id = m.lig_id
 where m.id = %s
@@ -316,6 +316,7 @@ def mac(mac_id: int):
     o["lig_ad"] = ek.get("lig_ad")
     o["lig_ulke"] = ek.get("lig_ulke")
     o["sezon"] = ek.get("sezon")
+    o["ev_id"], o["dep_id"] = ek.get("ev_id"), ek.get("dep_id")
     iy_ev, iy_dep = ek.get("iy_ev"), ek.get("iy_dep")
     # yari sonu skoru yalnizca mac bittiyse gosterilir (ana skorla ayni kural)
     o["iy"] = [iy_ev, iy_dep] if o["skor"] and iy_ev is not None and iy_dep is not None else None
