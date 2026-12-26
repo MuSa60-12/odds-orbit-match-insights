@@ -88,6 +88,7 @@ export const tools: Tool[] = [
   { slug: "futbol-analizi", title: "Futbol Analizi", description: "Lig, takım ve maç bazında futbol oran istatistikleri.", category: "brans-analizleri", icon: CircleDot },
   { slug: "basketbol-analizi", title: "Basketbol Analizi", description: "Handikap ve toplam sayı oranlarının geçmiş performansı.", category: "brans-analizleri", icon: Target },
 
+  { slug: "mac-analizleri", title: "Maç Analizleri", description: "Günün maçları, oran tabloları ve takımların son maçları.", category: "istatistik-maclar", icon: Target },
   { slug: "canli-skorlar", title: "Canlı Skorlar", description: "Devam eden maçların skorları ve anlık oranları.", category: "istatistik-maclar", icon: Radio },
   { slug: "puan-durumlari", title: "Lig Puan Durumları", description: "1.000'den fazla ligin güncel puan tabloları.", category: "istatistik-maclar", icon: ListOrdered },
   { slug: "lig-istatistikleri", title: "Lig İstatistikleri", description: "Liglerin gol ortalaması, 2.5 üst, KG var ve 1-X-2 dağılımı.", category: "istatistik-maclar", icon: Trophy },
