@@ -45,6 +45,67 @@ async function call<T>(path: string, method = "GET"): Promise<T> {
   return (await res.json()) as T;
 }
 
+type Toplu = {
+  calisiyor: boolean;
+  aday: number;
+  islenen: number;
+  iyms_yazilan: number;
+  iyms_yok: number;
+  hata: number;
+  engel: boolean;
+  engel_bitis_dk: number;
+};
+
+function Araclar() {
+  const [toplu, setToplu] = useState<Toplu | null>(null);
+  const [text, setText] = useState("");
+
+  async function run(job: () => Promise<void>) {
+    setText("");
+    try {
+      await job();
+    } catch (e) {
+      setText(e instanceof Error ? e.message : "Sunucuya ulaşılamadı.");
+    }
+  }
+  const status = async () => setToplu(await call<Toplu>("/morebets/durum"));
+
+  return (
+    <div className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+      <p className="font-bold">İY/MS toplu doldurma</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          onClick={() =>
+            void run(async () => {
+              await call("/morebets/doldur?limit=40", "POST");
+              await status();
+            })
+          }
+        >
+          Doldurmayı başlat
+        </Button>
+        <Button variant="outline" onClick={() => void run(status)}>
+          Durumu göster
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => void run(async () => setText(JSON.stringify(await call("/tani/canli"))))}
+        >
+          Canlı skor testi
+        </Button>
+      </div>
+      {toplu && (
+        <p>
+          {toplu.calisiyor ? "Çalışıyor" : "Boşta"} · aday {toplu.aday} · işlenen {toplu.islenen} ·
+          yazılan {toplu.iyms_yazilan} · bulunamayan {toplu.iyms_yok} · hata {toplu.hata}
+          {toplu.engel ? ` · engel: ${toplu.engel_bitis_dk} dk bekleyin` : ""}
+        </p>
+      )}
+      {text && <p className="max-h-72 overflow-auto break-all text-xs">{text}</p>}
+    </div>
+  );
+}
+
 function VeriPage() {
   const [hasKey, setHasKey] = useState(false);
   const [draft, setDraft] = useState("");
@@ -177,6 +238,7 @@ function VeriPage() {
                 </li>
               ))}
             </ul>
+            <Araclar />
             <Button variant="outline" onClick={() => saveKey("")}>
               Anahtarı bu cihazdan sil
             </Button>
