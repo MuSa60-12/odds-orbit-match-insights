@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { StormIcon } from "@/components/site/StormMascot";
 
 const API = "https://mac-takip-api.onrender.com";
 const KEY = "oranradar.apiKey";
@@ -17,6 +18,7 @@ type Pick = {
   uyum: string;
   sinyal_sayisi: number;
   benzer_mac: number;
+  pazarlar?: { pazar: string; secim: string; olasilik: number; oran: number | null }[];
 };
 type Data = { taranan: number; secimler: Pick[] };
 
@@ -88,7 +90,9 @@ export function StormPicks() {
 
   return (
     <div className="space-y-4">
-      <h2 className="font-display text-3xl font-bold text-foreground">Storm seçimleri</h2>
+      <h2 className="flex items-center gap-3 font-display text-3xl font-bold text-foreground">
+        <StormIcon size="size-14" /> Storm seçimleri
+      </h2>
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       {needKey && (
@@ -145,6 +149,30 @@ export function StormPicks() {
                     %{num(p.olasilik, 1)}
                   </span>
                 </div>
+                {p.pazarlar && (
+                  <div className="mt-3 border-t border-border pt-2">
+                    <p className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                      <StormIcon size="size-7" /> Olası sonuçlar
+                    </p>
+                    {p.pazarlar.map((t) => (
+                      <div key={t.pazar} className="mt-2 text-xs text-foreground">
+                        <p className="flex justify-between gap-2">
+                          <span>
+                            {t.pazar}: <b>{t.secim}</b>
+                            {t.oran ? ` · ${num(t.oran, 2)}` : ""}
+                          </span>
+                          <b>%{num(t.olasilik, 1)}</b>
+                        </p>
+                        <div className="mt-1 h-1.5 rounded bg-muted">
+                          <div
+                            className="h-1.5 rounded bg-primary"
+                            style={{ width: `${t.olasilik}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <p className="mt-2 text-xs text-muted-foreground">
                   Sinyal uyumu {p.uyum} ({p.sinyal_sayisi} sinyal) · benzer maç {p.benzer_mac}
                 </p>

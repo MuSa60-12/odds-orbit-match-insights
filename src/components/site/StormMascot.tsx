@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type PointerEvent } from "react";
 
 export type StormState = "bekliyor" | "analiz" | "hazir" | "tuttu" | "tutmadi";
@@ -8,12 +9,6 @@ const SOZLER: Record<StormState, string[]> = {
   hazir: ["İşte okumam.", "Bu bir olasılık, garanti değil.", "Kararı sen ver."],
   tuttu: ["Buz kazandı: tahmin tuttu!"],
   tutmadi: ["Ateş kazandı: bu kez tutmadı."],
-};
-const VIDEO: Partial<Record<StormState, string>> = {
-  analiz: "storm-karsilasma",
-  hazir: "storm-karsilasma",
-  tuttu: "storm-mavi-kazandi",
-  tutmadi: "storm-kirmizi-kazandi",
 };
 const BOLTS = [
   "M40 0 L28 38 L40 36 L20 82",
@@ -36,19 +31,11 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.storm-float,.storm-bolt,.storm-glow,.storm-hit{animation:none}}
 `;
 
-function lightData() {
-  if (typeof window === "undefined") return true;
-  const net = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return Boolean(net?.saveData || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-}
-
-/** Storm maskotu: eğilen madalyon figür, yıldırım, konuşma balonu ve sahne videosu. */
+/** Storm maskotu: eğilen madalyon figür, yıldırım ve konuşma balonu. */
 export function StormMascot({ state }: { state: StormState }) {
   const [line, setLine] = useState(0);
   const [hit, setHit] = useState(0);
-  const [sound, setSound] = useState(false);
   const words = SOZLER[state];
-  const video = VIDEO[state];
 
   useEffect(() => {
     setLine(0);
@@ -120,32 +107,48 @@ export function StormMascot({ state }: { state: StormState }) {
           </svg>
         </button>
       </div>
-      {video && !lightData() && (
-        <div className="relative w-full max-w-md overflow-hidden rounded-xl border border-border">
-          <video
-            key={video}
-            src={`/storm/${video}.mp4`}
-            autoPlay
-            muted={!sound}
-            playsInline
-            preload="metadata"
-            className="block w-full"
-          />
-          <button
-            type="button"
-            className="absolute left-2 top-2 rounded-md bg-background/80 px-3 py-1 text-xs font-bold text-foreground"
-            onClick={(e) => {
-              const v = e.currentTarget.previousElementSibling as HTMLVideoElement;
-              v.muted = sound;
-              v.currentTime = 0;
-              void v.play();
-              setSound(!sound);
-            }}
-          >
-            {sound ? "Sesi kapat" : "Sesi aç"}
-          </button>
-        </div>
+    </div>
+  );
+}
+
+/** Küçük, sabit Storm simgesi (tahmin kartları için). */
+export function StormIcon({ size = "size-10" }: { size?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`${size} inline-block shrink-0 rounded-full border-2 border-primary bg-cover bg-center shadow-[0_0_10px_#38bdf8aa]`}
+      style={{ backgroundImage: "url(/storm/storm-maskot.jpg)" }}
+    />
+  );
+}
+
+/** Ana sayfada sağ altta duran Storm; dokununca tahminlere götüren balon açar. */
+export function StormFloating() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-end gap-2 lg:bottom-6">
+      <style>{CSS}</style>
+      {open && (
+        <Link
+          to="/araclar/$slug"
+          params={{ slug: "model-tahminleri" }}
+          onClick={() => setOpen(false)}
+          className="rounded-2xl border border-primary bg-card px-4 py-2 text-sm font-bold text-foreground shadow-lg"
+        >
+          Ben Storm. Tahminlerimi gör →
+        </Link>
       )}
+      <button
+        type="button"
+        aria-label="Storm"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="storm-float relative block size-16 rounded-full"
+      >
+        <span className="storm-glow block rounded-full" style={{ ["--speed" as string]: "4s" }}>
+          <StormIcon size="size-16" />
+        </span>
+      </button>
     </div>
   );
 }
