@@ -303,6 +303,7 @@ export interface TeamRow {
 }
 
 export interface TeamMatch {
+  id?: number;
   tarih: string;
   evde: boolean;
   ev_ad: string;
