@@ -1559,3 +1559,18 @@ def takim_dizini():
     veri = [[r["id"], r["ad"], r["mac"], r["kod"]] for r in rows if r["ad"]]
     DIZIN_ONBELLEK.update(zaman=time.time(), veri=veri)
     return veri
+
+
+@app.get("/tani/canli", dependencies=[Depends(yetki)])
+def tani_canli():
+    """Canli skor ucunun yanit bicimini gormek icin gecici tani (veri yazmaz)."""
+    gun = urllib.parse.quote(datetime.now(TR).strftime("%d/%m/%Y"), safe="")
+    url = f"https://vd.mackolik.com/livedata?date={gun}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=MB_BASLIK), timeout=15) as y:
+            metin = y.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return {"kod": e.code}
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        return {"hata": type(e).__name__}
+    return {"kod": 200, "uzunluk": len(metin), "ornek": metin[:2500]}
