@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Button } from "@/components/ui/button";
+import { StormMascot } from "@/components/site/StormMascot";
 
 const API = "https://mac-takip-api.onrender.com";
 const KEY = "oranradar.apiKey";
@@ -237,6 +238,9 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
               </Button>
             ))}
           </div>
+          {open && engine === "storm" && (
+            <StormMascot state={text === "İnceleniyor…" ? "analiz" : "hazir"} />
+          )}
           {open && <p className="mt-3 whitespace-pre-line text-sm text-foreground">{text}</p>}
         </>
       ) : (
