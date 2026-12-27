@@ -44,7 +44,10 @@ const avg = (n: number | null) => (n === null ? "–" : formatAvg(n));
 
 function Crumbs({ current }: { current?: string }) {
   return (
-    <nav aria-label="Sayfa yolu" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+    <nav
+      aria-label="Sayfa yolu"
+      className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+    >
       <Link to="/" className="hover:text-foreground">
         Ana Sayfa
       </Link>
@@ -75,7 +78,11 @@ const TONE: Record<TeamResult, string> = {
   B: "border-border bg-muted text-foreground",
   M: "border-down/40 bg-down/15 text-down",
 };
-const RESULT_NAME: Record<TeamResult, string> = { G: "Galibiyet", B: "Beraberlik", M: "Mağlubiyet" };
+const RESULT_NAME: Record<TeamResult, string> = {
+  G: "Galibiyet",
+  B: "Beraberlik",
+  M: "Mağlubiyet",
+};
 
 function ResultBadge({ result }: { result: TeamResult }) {
   return (
@@ -182,7 +189,9 @@ function MatchCard({ m }: { m: TeamMatch }) {
         <p className="text-lg font-bold tabular-nums text-foreground">
           {dayOf(m.tarih, { day: "2-digit", month: "2-digit" })}
         </p>
-        <p className="text-xs tabular-nums text-muted-foreground">{dayOf(m.tarih, { year: "numeric" })}</p>
+        <p className="text-xs tabular-nums text-muted-foreground">
+          {dayOf(m.tarih, { year: "numeric" })}
+        </p>
       </div>
       <div className="min-w-0">
         <p className="flex min-w-0 items-center gap-2">
@@ -194,11 +203,22 @@ function MatchCard({ m }: { m: TeamMatch }) {
           >
             {m.evde ? "İç" : "Dış"}
           </span>
-          <span className="truncate font-bold text-foreground">{(m.evde ? m.dep_ad : m.ev_ad) || "–"}</span>
+          <span className="truncate font-bold text-foreground">
+            {(m.evde ? m.dep_ad : m.ev_ad) || "–"}
+          </span>
         </p>
         <p className="mt-1 truncate text-xs text-muted-foreground">
           {m.lig || "–"}
           {hasHt ? ` · İY ${ht}` : ""}
+          {m.id ? (
+            <Link
+              to="/araclar/mac-analizleri"
+              search={{ mac: m.id }}
+              className="ml-2 font-bold text-primary"
+            >
+              Analiz
+            </Link>
+          ) : null}
         </p>
       </div>
       <div className="flex items-center gap-2">
@@ -250,15 +270,16 @@ function Detail({ id, name, team }: { id: string; name: string; team: Team | und
             {data && (
               <>
                 <p className="mt-4 max-w-2xl text-base leading-relaxed text-foreground/90">
-                  Arşivimizdeki <b className="text-foreground">{num(total.matches)}</b> sonuçlanmış {name}{" "}
-                  maçında {total.won} galibiyet, {total.drawn} beraberlik, {total.lost} mağlubiyet var.
-                  Maç başına ortalama <b className="text-primary">{avg(total.goalsAvg)}</b> gol atıldı; 2,5
-                  üst oranı <b className="text-foreground">{share(total.over25.pct)}</b>, karşılıklı gol
-                  oranı <b className="text-foreground">{share(total.btts.pct)}</b>.
+                  Arşivimizdeki <b className="text-foreground">{num(total.matches)}</b> sonuçlanmış{" "}
+                  {name} maçında {total.won} galibiyet, {total.drawn} beraberlik, {total.lost}{" "}
+                  mağlubiyet var. Maç başına ortalama{" "}
+                  <b className="text-primary">{avg(total.goalsAvg)}</b> gol atıldı; 2,5 üst oranı{" "}
+                  <b className="text-foreground">{share(total.over25.pct)}</b>, karşılıklı gol oranı{" "}
+                  <b className="text-foreground">{share(total.btts.pct)}</b>.
                 </p>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Kapsam: {first ? dayOf(first.tarih, full) : "–"} – {last ? dayOf(last.tarih, full) : "–"} ·
-                  yalnız sonuçlanmış maçlar
+                  Kapsam: {first ? dayOf(first.tarih, full) : "–"} –{" "}
+                  {last ? dayOf(last.tarih, full) : "–"} · yalnız sonuçlanmış maçlar
                 </p>
               </>
             )}
@@ -313,7 +334,9 @@ function Detail({ id, name, team }: { id: string; name: string; team: Team | und
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className={`${card} p-5`}>
                 <p className={caps}>Maç başına gol</p>
-                <p className="mt-2 text-3xl font-bold tabular-nums text-primary">{avg(total.goalsAvg)}</p>
+                <p className="mt-2 text-3xl font-bold tabular-nums text-primary">
+                  {avg(total.goalsAvg)}
+                </p>
                 <p className="mt-2 text-xs tabular-nums text-muted-foreground">
                   {avg(total.forAvg)} attı · {avg(total.againstAvg)} yedi
                 </p>
@@ -331,8 +354,8 @@ function Detail({ id, name, team }: { id: string; name: string; team: Team | und
           <section className={`${wrap} py-10`}>
             <h2 className={h2}>İç saha ve deplasman karşılaştırması</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Her yüzde, sütun başındaki maç sayısından hesaplanır. İlk yarı satırları yalnızca ilk yarı
-              skoru kayıtlı maçları sayar.
+              Her yüzde, sütun başındaki maç sayısından hesaplanır. İlk yarı satırları yalnızca ilk
+              yarı skoru kayıtlı maçları sayar.
             </p>
             <div className="mt-5 grid gap-3 md:grid-cols-2">
               <SideCard title="İç saha" s={home} />
@@ -354,7 +377,9 @@ function Detail({ id, name, team }: { id: string; name: string; team: Team | und
                         <span className="block text-xs font-bold uppercase tracking-wider text-foreground">
                           {label}
                         </span>
-                        <span className="text-xs tabular-nums text-muted-foreground">{s.matches} maç</span>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {s.matches} maç
+                        </span>
                       </th>
                     ))}
                   </tr>
@@ -362,14 +387,21 @@ function Detail({ id, name, team }: { id: string; name: string; team: Team | und
                 <tbody>
                   {COMPARE.map(([label, value]) => (
                     <tr key={label} className="border-b border-border last:border-0">
-                      <th scope="row" className="px-5 py-3.5 text-left font-semibold text-foreground">
+                      <th
+                        scope="row"
+                        className="px-5 py-3.5 text-left font-semibold text-foreground"
+                      >
                         {label}
                       </th>
                       <td className="px-5 py-3.5 text-right font-bold tabular-nums text-foreground">
                         {value(total)}
                       </td>
-                      <td className="px-5 py-3.5 text-right tabular-nums text-foreground/80">{value(home)}</td>
-                      <td className="px-5 py-3.5 text-right tabular-nums text-foreground/80">{value(away)}</td>
+                      <td className="px-5 py-3.5 text-right tabular-nums text-foreground/80">
+                        {value(home)}
+                      </td>
+                      <td className="px-5 py-3.5 text-right tabular-nums text-foreground/80">
+                        {value(away)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -384,7 +416,9 @@ function Detail({ id, name, team }: { id: string; name: string; team: Team | und
                 Son {Math.min(shown, list.length)} sonuçlanmış maç
               </p>
             </div>
-            {list.length === 0 && <p className="mt-4 text-sm text-muted-foreground">Sonuçlanmış maç yok.</p>}
+            {list.length === 0 && (
+              <p className="mt-4 text-sm text-muted-foreground">Sonuçlanmış maç yok.</p>
+            )}
             <ul className="mt-5 grid gap-2 md:grid-cols-2">
               {list.slice(0, shown).map((m, i) => (
                 <MatchCard key={i} m={m} />
@@ -405,7 +439,16 @@ function Detail({ id, name, team }: { id: string; name: string; team: Team | und
 /* ------------------------------ Takım listesi ----------------------------- */
 
 const LETTERS = "ABCÇDEFGHIİJKLMNOÖPQRSŞTUÜVWXYZ#".split("");
-const FIRST = ["Türkiye", "Almanya", "Fransa", "Hollanda", "İngiltere", "İspanya", "İtalya", "Portekiz"];
+const FIRST = [
+  "Türkiye",
+  "Almanya",
+  "Fransa",
+  "Hollanda",
+  "İngiltere",
+  "İspanya",
+  "İtalya",
+  "Portekiz",
+];
 const rank = (c: string) => (FIRST.includes(c) ? FIRST.indexOf(c) : FIRST.length);
 const lower = (t: string) => t.toLocaleLowerCase("tr-TR");
 const letterOf = (name: string) => {
@@ -415,7 +458,10 @@ const letterOf = (name: string) => {
 
 function Chevron({ open }: { open: boolean }) {
   return (
-    <span aria-hidden className={cn("text-muted-foreground transition-transform", open && "rotate-90")}>
+    <span
+      aria-hidden
+      className={cn("text-muted-foreground transition-transform", open && "rotate-90")}
+    >
       ›
     </span>
   );
@@ -449,7 +495,129 @@ function Fold({
   );
 }
 
-function Picker({ all, loading, error }: { all: Team[]; loading: boolean; error: string | undefined }) {
+/** Favori takımlar; "|" ile ayrılanlar aynı takımın olası yazılışlarıdır. */
+const FAVORITES: Record<string, string[]> = {
+  Türkiye: ["Başakşehir", "Fenerbahçe", "Galatasaray", "Samsunspor", "Trabzonspor"],
+  Almanya: [
+    "Bayern Münih|B. Münih",
+    "B. Dortmund|Dortmund|Borussia Dortmund",
+    "Freiburg",
+    "Mainz|Mainz 05",
+    "Stuttgart",
+  ],
+  Fransa: ["PSG|Paris SG|Paris St Germain", "Marseille|Marsilya", "Lyon", "Monaco", "Lille"],
+  Hollanda: ["Ajax", "PSV|PSV Eindhoven", "Feyenoord", "AZ|AZ Alkmaar", "Twente"],
+  İngiltere: [
+    "Arsenal",
+    "Liverpool",
+    "Manchester City|M. City|Man City",
+    "Chelsea",
+    "Manchester United|M. United|Man United",
+  ],
+  İspanya: [
+    "Barcelona",
+    "Real Madrid",
+    "Atletico Madrid|A. Madrid|Atl. Madrid",
+    "Villarreal",
+    "Real Betis|Betis",
+  ],
+  İtalya: ["Inter", "Milan|AC Milan", "Juventus", "Napoli", "Roma|AS Roma"],
+  Portekiz: [
+    "Benfica",
+    "Porto|FC Porto",
+    "Sporting|Sporting Lizbon|Sporting CP",
+    "Braga|Sporting Braga",
+    "Guimaraes|Vitoria Guimaraes",
+  ],
+};
+const plain = (t: string) =>
+  lower(t)
+    .replace(/ı/g, "i")
+    .normalize("NFD")
+    .replace(/[^a-z0-9]/g, "");
+
+function TeamLink({ t }: { t: Team }) {
+  return (
+    <Link
+      to="/araclar/takim-istatistikleri"
+      search={{ takim: String(t.id), ad: t.name }}
+      className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background/60 px-4 py-3 text-sm text-foreground transition-colors hover:border-primary"
+    >
+      <span className="truncate font-bold">{t.name}</span>
+      <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+        {num(t.count)} maç
+      </span>
+    </Link>
+  );
+}
+
+function Favorites({ all }: { all: Team[] }) {
+  const groups = Object.entries(FAVORITES)
+    .map(([country, names]) => {
+      const pool = all.filter((t) => t.country === country);
+      const teams = names.flatMap((alias) => {
+        const keys = alias.split("|").map(plain);
+        const hit = pool
+          .filter((t) => keys.includes(plain(t.name)))
+          .sort((a, b) => b.count - a.count)[0];
+        return hit ? [hit] : [];
+      });
+      return { country, teams };
+    })
+    .filter((g) => g.teams.length > 0);
+  if (!groups.length) return null;
+
+  return (
+    <section className={`${wrap} space-y-5 border-t border-border py-8`}>
+      <h2 className={h2}>Favori takımlar</h2>
+      <div className="flex flex-wrap gap-1.5">
+        {groups.map((g) => (
+          <button
+            key={g.country}
+            type="button"
+            onClick={() =>
+              document.getElementById(`favori-${g.country}`)?.scrollIntoView({ behavior: "smooth" })
+            }
+            className="rounded-full border border-border bg-card px-3 py-1.5 text-sm font-semibold text-foreground hover:border-primary"
+          >
+            {g.country}{" "}
+            <span className="ml-1 font-normal text-muted-foreground">{g.teams.length}</span>
+          </button>
+        ))}
+      </div>
+      {groups.map((g) => (
+        <div
+          key={g.country}
+          id={`favori-${g.country}`}
+          className={`${card} scroll-mt-20 p-5 sm:p-6`}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-display text-3xl font-bold text-foreground">{g.country}</h3>
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+              {g.teams.length} takım
+            </span>
+          </div>
+          <p className={`${caps} mt-3`}>{g.teams[0]?.league}</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {g.teams.map((t) => (
+              <TeamLink key={t.id} t={t} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Picker({
+  all,
+  loading,
+  error,
+}: {
+  all: Team[];
+  loading: boolean;
+  error: string | undefined;
+}) {
   const [query, setQuery] = useState("");
   const [letter, setLetter] = useState("");
   const [country, setCountry] = useState("");
@@ -490,18 +658,20 @@ function Picker({ all, loading, error }: { all: Team[]; loading: boolean; error:
         <Crumbs />
         <div className="mt-8 grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,33rem)]">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-primary">Takım İstatistikleri</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-primary">
+              Takım İstatistikleri
+            </p>
             <h1 className="mt-3 font-display text-4xl font-bold text-foreground sm:text-5xl">
               Futbol Takımları
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-foreground/90">
-              {all.length ? `${num(all.length)} takımın` : "Takımların"} arşivdeki maçlarından çıkarılmış
-              istatistikleri: galibiyet oranı, maç başına gol, 2,5 üst ve karşılıklı gol yüzdeleri, iç saha
-              / deplasman farkı ve son maçlar.
+              {all.length ? `${num(all.length)} takımın` : "Takımların"} arşivdeki maçlarından
+              çıkarılmış istatistikleri: galibiyet oranı, maç başına gol, 2,5 üst ve karşılıklı gol
+              yüzdeleri, iç saha / deplasman farkı ve son maçlar.
             </p>
             <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-              Her yüzde kaç maçtan hesaplandığıyla birlikte gösterilir. Bu bir geçmiş sayımıdır, tahmin
-              değildir.
+              Her yüzde kaç maçtan hesaplandığıyla birlikte gösterilir. Bu bir geçmiş sayımıdır,
+              tahmin değildir.
             </p>
             <form
               role="search"
@@ -538,14 +708,22 @@ function Picker({ all, loading, error }: { all: Team[]; loading: boolean; error:
                 <dd className="text-3xl font-bold tabular-nums text-primary sm:text-4xl">
                   {loading ? "–" : num(value)}
                 </dd>
-                <dt className="mt-1 text-xs font-bold uppercase tracking-wider text-foreground">{label}</dt>
+                <dt className="mt-1 text-xs font-bold uppercase tracking-wider text-foreground">
+                  {label}
+                </dt>
               </div>
             ))}
           </dl>
         </div>
       </section>
 
-      <section id="takim-listesi" className={`${wrap} scroll-mt-20 space-y-5 border-t border-border py-8`}>
+      {!filtered && <Favorites all={all} />}
+
+      <section
+        id="takim-listesi"
+        className={`${wrap} scroll-mt-20 space-y-5 border-t border-border py-8`}
+      >
+        <h2 className={h2}>Tüm ligler</h2>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Baş harfe göre süz">
           {["", ...LETTERS].map((l) => {
             const on = letter === l;
@@ -590,7 +768,10 @@ function Picker({ all, loading, error }: { all: Team[]; loading: boolean; error:
               }}
               className={pill(country === n)}
             >
-              {n} <span className="ml-1 font-normal tabular-nums text-muted-foreground">{countries.get(n)}</span>
+              {n}{" "}
+              <span className="ml-1 font-normal tabular-nums text-muted-foreground">
+                {countries.get(n)}
+              </span>
             </button>
           ))}
         </div>
@@ -627,7 +808,7 @@ function Picker({ all, loading, error }: { all: Team[]; loading: boolean; error:
                 {inCountry.map(([league, list]) => (
                   <Fold
                     key={league}
-                    defaultOpen
+                    defaultOpen={filtered}
                     header={(open) => (
                       <span className={`${caps} flex min-w-0 items-center gap-2`}>
                         <Chevron open={open} />
@@ -642,17 +823,7 @@ function Picker({ all, loading, error }: { all: Team[]; loading: boolean; error:
                       {[...list]
                         .sort((a, b) => a.name.localeCompare(b.name, "tr"))
                         .map((t) => (
-                          <Link
-                            key={t.id}
-                            to="/araclar/takim-istatistikleri"
-                            search={{ takim: String(t.id), ad: t.name }}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background/60 px-4 py-3 text-sm text-foreground transition-colors hover:border-primary"
-                          >
-                            <span className="truncate font-bold">{t.name}</span>
-                            <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                              {num(t.count)} maç
-                            </span>
-                          </Link>
+                          <TeamLink key={t.id} t={t} />
                         ))}
                     </div>
                   </Fold>
