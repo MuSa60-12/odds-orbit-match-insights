@@ -7,6 +7,7 @@ import {
   Form,
   GoalChart,
   Matches,
+  SIZES,
   stats,
   TeamPicker,
   type Team,
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/araclar/form-analizi")({
 function Page() {
   const [team, setTeam] = useState<Team | null>(null);
   const [side, setSide] = useState(0);
-  const [n, setN] = useState(10);
+  const [n, setN] = useState(15);
   const { data, error } = useApi<TeamMatch[]>(team ? `/takim?id=${team.id}` : "");
   const list = (data ?? []).filter((m) => !side || m.evde === (side === 1)).slice(0, n);
   return (
@@ -47,15 +48,8 @@ function Page() {
               value={side}
               set={setSide}
             />
-            <Choice
-              items={[
-                [5, "Son 5"],
-                [10, "Son 10"],
-                [20, "Son 20"],
-              ]}
-              value={n}
-              set={setN}
-            />
+            <Choice items={SIZES} value={n} set={setN} />
+            <p className="text-xs text-muted-foreground">{list.length} maç hesaba katıldı</p>
             <section className={`${box} space-y-3`}>
               <Form list={list} />
               <GoalChart list={list} />
