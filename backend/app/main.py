@@ -592,7 +592,7 @@ def storm_metin(b):
         if degisim:
             for ad, x, y, d in degisim.values():
                 ok = "▼" if d < -0.4 else "▲" if d > 0.4 else "="
-                hareket.append(f"{ad}: {tr_sayi(x, 2)} → {tr_sayi(y, 2)} ({ok} %{tr_sayi(d)})")
+                hareket.append(f"{ad}: {tr_sayi(x, 2)} → {tr_sayi(y, 2)} ({ok} %{tr_sayi(abs(d))})")
             z = min(degisim, key=lambda k: degisim[k][3])
             ad, _, _, d = degisim[z]
             if d <= -3:
@@ -713,7 +713,8 @@ def analiz(
         else:
             metin = gemini_metin(baglam)
         ANALIZ_SAYAC["adet"] += 1
-    sonuc = {"metin": metin, "model": model_adi, "motor": motor, "onbellek": False}
+    sonuc = {"metin": metin, "model": model_adi, "motor": motor, "onbellek": False,
+             "grafik": {"benzer": benzer, "lig": taban}}
     ANALIZ_ONBELLEK[anahtar] = sonuc
     while len(ANALIZ_ONBELLEK) > 300:
         ANALIZ_ONBELLEK.popitem(last=False)
