@@ -56,7 +56,7 @@ export function StormMascot({ state }: { state: StormState }) {
   }
 
   return (
-    <div className="mt-3 flex flex-col items-center gap-3">
+    <div className="mt-3 flex items-center gap-3">
       <style>{CSS}</style>
       <p
         aria-live="polite"
@@ -68,7 +68,7 @@ export function StormMascot({ state }: { state: StormState }) {
         <button
           type="button"
           aria-label="Storm'a dokun"
-          className="storm-stage relative block h-52 w-52"
+          className="storm-stage relative block size-24 shrink-0"
           style={{ ["--speed" as string]: state === "analiz" ? "1.1s" : "4s" }}
           onPointerMove={tilt}
           onPointerLeave={rest}
@@ -80,10 +80,10 @@ export function StormMascot({ state }: { state: StormState }) {
         >
           <span
             key={hit}
-            className={`storm-figure absolute inset-3 block ${hit ? "storm-hit" : ""}`}
+            className={`storm-figure absolute inset-2 block ${hit ? "storm-hit" : ""}`}
           >
             <span
-              className="storm-glow block h-full w-full rounded-full border-4 border-primary bg-cover bg-center"
+              className="storm-glow block h-full w-full rounded-full border-2 border-primary bg-cover bg-center"
               style={{ backgroundImage: "url(/storm/storm-maskot.jpg)" }}
             />
           </span>
