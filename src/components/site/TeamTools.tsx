@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApi, type TeamMatch } from "@/lib/real-data";
 
 export const box = "rounded-xl border border-border bg-card p-4 text-foreground";
@@ -224,5 +224,139 @@ export function Choice<T extends string | number>(props: {
         </button>
       ))}
     </div>
+  );
+}
+
+type Odds = Record<string, number | string | null> | null;
+export type Detail = {
+  ev: string;
+  dep: string;
+  ev_id?: number | null;
+  dep_id?: number | null;
+  acilis: Odds;
+  kapanis: Odds;
+};
+
+/** Bugünün bülteninden maç seçer; iki takımı ve oranları döndürür. */
+export function useBulletin(onTeams: (home: Team | null, away: Team | null) => void) {
+  const [match, setMatch] = useState(0);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
+  const list = useApi<{ maclar: { id: number; tarih: string; ev: string; dep: string }[] }>(
+    `/maclar?bas=${today}&limit=1000`,
+  );
+  const detail = useApi<Detail>(match ? `/mac/${match}` : "");
+  const d = detail.data;
+  const done = useRef<Detail | undefined>(undefined);
+  useEffect(() => {
+    if (!d || done.current === d) return;
+    done.current = d;
+    onTeams(
+      d.ev_id ? { id: d.ev_id, name: d.ev } : null,
+      d.dep_id ? { id: d.dep_id, name: d.dep } : null,
+    );
+  }, [d, onTeams]);
+  const missing = d && (!d.ev_id || !d.dep_id);
+  const picker = (
+    <div className={`${box} space-y-2`}>
+      <p className="text-sm font-bold">Bültenden maç seç</p>
+      <select
+        aria-label="Bültenden maç seç"
+        className={field}
+        value={match || ""}
+        onChange={(e) => setMatch(Number(e.target.value))}
+      >
+        <option value="">{list.data ? "Bugünün maçları" : (list.error ?? "Yükleniyor…")}</option>
+        {list.data?.maclar.map((m) => (
+          <option key={m.id} value={m.id}>
+            {new Date(m.tarih).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}{" "}
+            {m.ev} – {m.dep}
+          </option>
+        ))}
+      </select>
+      {match > 0 && !d && <p className="text-sm">{detail.error ?? "Maç bilgisi alınıyor…"}</p>}
+      {missing && (
+        <p className="text-sm text-down">Takımlardan biri arşivde bulunamadı, listeden seçin.</p>
+      )}
+    </div>
+  );
+  return { picker, detail: d };
+}
+
+const MARKETS: [string, string, (ev: number, dep: number) => boolean][] = [
+  ["MS 1", "ms1", (a, b) => a > b],
+  ["MS X", "msx", (a, b) => a === b],
+  ["MS 2", "ms2", (a, b) => a < b],
+  ["1,5 Üst", "au15_ust", (a, b) => a + b > 1],
+  ["1,5 Alt", "au15_alt", (a, b) => a + b < 2],
+  ["2,5 Üst", "au25_ust", (a, b) => a + b > 2],
+  ["2,5 Alt", "au25_alt", (a, b) => a + b < 3],
+  ["3,5 Üst", "au35_ust", (a, b) => a + b > 3],
+  ["3,5 Alt", "au35_alt", (a, b) => a + b < 4],
+  ["KG Var", "kg_var", (a, b) => a > 0 && b > 0],
+  ["KG Yok", "kg_yok", (a, b) => a === 0 || b === 0],
+];
+
+/** away: liste deplasman takımınındır; MS 1 ilk takımın kazanması demektir. */
+export type Column = { label: string; list: TeamMatch[]; away?: boolean };
+
+export function Markets({ columns, odds }: { columns: Column[]; odds?: Odds }) {
+  return (
+    <section className={`${box} space-y-2`}>
+      <b>Pazar analizi</b>
+      <div className="overflow-x-auto">
+        <table className="w-full text-center text-sm tabular-nums">
+          <thead className="text-xs text-muted-foreground">
+            <tr>
+              <th className="text-left">Pazar</th>
+              {columns.map((c) => (
+                <th key={c.label}>
+                  {c.label} ({c.list.length})
+                </th>
+              ))}
+              {odds && <th>Oran</th>}
+              {odds && <th>Fark</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {MARKETS.map(([label, key, hit]) => {
+              const values = columns.map((c) => {
+                if (!c.list.length) return null;
+                const n = c.list.filter((m) => {
+                  const [own, other] = m.evde ? [m.skor_ev, m.skor_dep] : [m.skor_dep, m.skor_ev];
+                  return c.away ? hit(other, own) : hit(own, other);
+                }).length;
+                return Math.round((100 * n) / c.list.length);
+              });
+              const known = values.filter((v): v is number => v !== null);
+              const odd = Number(odds?.[key]);
+              const diff =
+                odd > 1 && known.length
+                  ? Math.round(known.reduce((a, b) => a + b, 0) / known.length - 100 / odd)
+                  : null;
+              return (
+                <tr key={key} className="border-t border-border">
+                  <td className="py-1 text-left">{label}</td>
+                  {values.map((v, i) => (
+                    <td key={i}>{v === null ? "–" : `%${v}`}</td>
+                  ))}
+                  {odds && <td>{odd > 1 ? odd.toFixed(2) : "–"}</td>}
+                  {odds && (
+                    <td className={diff === null ? "" : diff > 0 ? "text-up" : "text-down"}>
+                      {diff === null ? "–" : `${diff > 0 ? "+" : ""}${diff}`}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {odds && (
+        <p className="text-xs text-muted-foreground">
+          Fark: geçmiş sıklık ortalaması eksi oranın ima ettiği olasılık (puan, marj dahil). Tahmin
+          ya da öneri değildir.
+        </p>
+      )}
+    </section>
   );
 }
