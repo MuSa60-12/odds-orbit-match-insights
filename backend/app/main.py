@@ -1529,7 +1529,7 @@ def takim_detay(id: str = Query(..., max_length=20)):
     """Takimin biten tum maclari (yeniden eskiye)."""
     with db() as c:
         rows = c.execute(
-            "select m.tarih, m.ev_id::text = %s as evde, m.ev_ad, m.dep_ad, m.skor_ev, m.skor_dep,"
+            "select m.id, m.tarih, m.ev_id::text = %s as evde, m.ev_ad, m.dep_ad, m.skor_ev, m.skor_dep,"
             " m.iy_ev, m.iy_dep, l.ad as lig from matches m left join leagues l on l.id = m.lig_id"
             " where (m.ev_id::text = %s or m.dep_id::text = %s) and " + BITEN + " order by m.tarih desc",
             [id, id, id],
