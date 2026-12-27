@@ -7,12 +7,14 @@ import {
   HeadContent,
   Scripts,
   type ErrorComponentProps,
+  useRouterState,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Navbar } from "../components/site/Navbar";
 import { Footer } from "../components/site/Footer";
+import { StormFloating } from "@/components/site/StormMascot";
 import { BottomNav } from "../components/site/BottomNav";
 import { KeyBanner } from "../components/site/KeyBanner";
 import { Toaster } from "../components/ui/sonner";
@@ -50,9 +52,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Sayfa yüklenemedi
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">Sayfa yüklenemedi</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Bir şeyler ters gitti. Yeniden deneyebilir ya da ana sayfaya dönebilirsiniz.
         </p>
@@ -137,6 +137,8 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  const isHome = useRouterState({ select: (r) => r.location.pathname === "/" });
+
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
@@ -148,6 +150,7 @@ function RootComponent() {
         </main>
         <Footer />
         <BottomNav />
+        {isHome && <StormFloating />}
       </div>
       <Toaster theme="dark" position="top-center" />
     </QueryClientProvider>
