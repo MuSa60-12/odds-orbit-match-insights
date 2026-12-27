@@ -5,6 +5,15 @@ export const box = "rounded-xl border border-border bg-card p-4 text-foreground"
 export type Team = { id: number; name: string };
 type Row = [number, string, number, string | null];
 
+type League = { lig_kodu: string | number | null; ad: string | null; ulke: string | null };
+const field = "w-full rounded-md border border-border bg-background px-3 py-2 text-foreground";
+
+export const SIZES: [number, string][] = [
+  [5, "Son 5"],
+  [10, "Son 10"],
+  [15, "Son 15"],
+];
+
 export function TeamPicker(props: {
   label: string;
   value: Team | null;
@@ -12,6 +21,9 @@ export function TeamPicker(props: {
 }) {
   const [q, setQ] = useState("");
   const teams = useApi<Row[]>("/takim-dizini");
+  const leagues = useApi<League[]>("/lig-listesi");
+  const [country, setCountry] = useState("");
+  const [league, setLeague] = useState("");
   const needle = q.trim().toLocaleLowerCase("tr");
   const hits =
     needle.length < 2
@@ -20,6 +32,17 @@ export function TeamPicker(props: {
           .filter((r) => r[1].toLocaleLowerCase("tr").includes(needle))
           .sort((a, b) => b[2] - a[2])
           .slice(0, 8);
+  const used = new Set((teams.data ?? []).map((r) => String(r[3])));
+  const open = (leagues.data ?? []).filter((l) => used.has(String(l.lig_kodu)));
+  const countries = [...new Set(open.map((l) => l.ulke || "Diğer"))].sort((a, b) =>
+    a.localeCompare(b, "tr"),
+  );
+  const inCountry = open
+    .filter((l) => (l.ulke || "Diğer") === country)
+    .sort((a, b) => (a.ad ?? "").localeCompare(b.ad ?? "", "tr"));
+  const inLeague = (teams.data ?? [])
+    .filter((r) => league && String(r[3]) === league)
+    .sort((a, b) => a[1].localeCompare(b[1], "tr"));
   if (props.value)
     return (
       <div className={`${box} flex justify-between gap-2`}>
@@ -30,11 +53,57 @@ export function TeamPicker(props: {
       </div>
     );
   return (
-    <div className={box}>
+    <div className={`${box} space-y-2`}>
+      <p className="text-sm font-bold">{props.label}</p>
+      <select
+        aria-label="Ülke"
+        className={field}
+        value={country}
+        onChange={(e) => {
+          setCountry(e.target.value);
+          setLeague("");
+        }}
+      >
+        <option value="">Ülke seç</option>
+        {countries.map((c) => (
+          <option key={c}>{c}</option>
+        ))}
+      </select>
+      <select
+        aria-label="Lig"
+        className={field}
+        value={league}
+        disabled={!country}
+        onChange={(e) => setLeague(e.target.value)}
+      >
+        <option value="">Lig seç</option>
+        {inCountry.map((l) => (
+          <option key={String(l.lig_kodu)} value={String(l.lig_kodu)}>
+            {l.ad}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Takım"
+        className={field}
+        value=""
+        disabled={!league}
+        onChange={(e) => {
+          const r = inLeague.find((x) => String(x[0]) === e.target.value);
+          if (r) props.onPick({ id: r[0], name: r[1] });
+        }}
+      >
+        <option value="">Takım seç</option>
+        {inLeague.map((r) => (
+          <option key={r[0]} value={r[0]}>
+            {r[1]}
+          </option>
+        ))}
+      </select>
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder={props.label}
+        placeholder="veya takım adı yaz"
         aria-label={props.label}
         className="w-full rounded-md border border-border bg-background px-3 py-2"
       />
