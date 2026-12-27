@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Button } from "@/components/ui/button";
+import { StormReport, type Grafik } from "@/components/site/StormReport";
 import { StormMascot } from "@/components/site/StormMascot";
 
 const API = "https://mac-takip-api.onrender.com";
@@ -192,15 +193,18 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
   const [open, setOpen] = useState(false);
 
   const [engine, setEngine] = useState("");
+  const [grafik, setGrafik] = useState<Grafik | null>(null);
 
   async function toggle(name: string) {
     if (open && engine === name) return setOpen(false);
     setEngine(name);
     setOpen(true);
     setText("İnceleniyor…");
+    setGrafik(null);
     try {
-      const d = await get<{ metin: string }>(`/mac/${m.id}/analiz?motor=${name}`);
+      const d = await get<{ metin: string; grafik?: Grafik }>(`/mac/${m.id}/analiz?motor=${name}`);
       setText(d.metin.replaceAll("**", ""));
+      setGrafik(d.grafik ?? null);
     } catch {
       setText("Bu maç için analiz alınamadı.");
     }
@@ -241,7 +245,17 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
           {open && engine === "storm" && (
             <StormMascot state={text === "İnceleniyor…" ? "analiz" : "hazir"} />
           )}
-          {open && <p className="mt-3 whitespace-pre-line text-sm text-foreground">{text}</p>}
+          {open && engine === "storm" && grafik ? (
+            <>
+              <StormReport grafik={grafik} opening={m.acilis} current={odds} />
+              <details className="mt-3 text-sm text-foreground">
+                <summary className="cursor-pointer font-bold text-brand">Yazılı açıklama</summary>
+                <p className="mt-2 whitespace-pre-line">{text}</p>
+              </details>
+            </>
+          ) : (
+            open && <p className="mt-3 whitespace-pre-line text-sm text-foreground">{text}</p>
+          )}
         </>
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">Oran yok</p>
