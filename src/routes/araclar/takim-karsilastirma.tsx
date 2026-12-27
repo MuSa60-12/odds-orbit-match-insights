@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/site/PageHeader";
 import {
@@ -7,6 +7,8 @@ import {
   Form,
   GoalChart,
   Matches,
+  Markets,
+  useBulletin,
   result,
   SIZES,
   stats,
@@ -21,55 +23,17 @@ export const Route = createFileRoute("/araclar/takim-karsilastirma")({
   component: Page,
 });
 
-type Odds = Record<string, number | string | null> | null;
-type Fixture = { id: number; tarih: string; ev: string; dep: string };
-type Detail = {
-  ev: string;
-  dep: string;
-  ev_id?: number | null;
-  dep_id?: number | null;
-  acilis: Odds;
-  kapanis: Odds;
-};
-
-function Bulletin({ value, set }: { value: number; set: (id: number) => void }) {
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
-  const { data, error } = useApi<{ maclar: Fixture[] }>(`/maclar?bas=${today}&limit=1000`);
-  return (
-    <div className={`${box} space-y-2`}>
-      <p className="text-sm font-bold">Bültenden maç seç</p>
-      <select
-        aria-label="Bültenden maç seç"
-        className="w-full rounded-md border border-border bg-background px-3 py-2"
-        value={value || ""}
-        onChange={(e) => set(Number(e.target.value))}
-      >
-        <option value="">{data ? "Bugünün maçları" : (error ?? "Yükleniyor…")}</option>
-        {data?.maclar.map((m) => (
-          <option key={m.id} value={m.id}>
-            {new Date(m.tarih).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}{" "}
-            {m.ev} – {m.dep}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
 function Page() {
   const [a, setA] = useState<Team | null>(null);
   const [b, setB] = useState<Team | null>(null);
   const one = useApi<TeamMatch[]>(a ? `/takim?id=${a.id}` : "");
   const two = useApi<TeamMatch[]>(b ? `/takim?id=${b.id}` : "");
   const [n, setN] = useState(15);
-  const [match, setMatch] = useState(0);
-  const detail = useApi<Detail>(match ? `/mac/${match}` : "");
-  const d = detail.data;
-  useEffect(() => {
-    if (!d) return;
-    setA(d.ev_id ? { id: d.ev_id, name: d.ev } : null);
-    setB(d.dep_id ? { id: d.dep_id, name: d.dep } : null);
-  }, [d]);
+  const onTeams = useCallback((h: Team | null, w: Team | null) => {
+    setA(h);
+    setB(w);
+  }, []);
+  const { picker, detail: d } = useBulletin(onTeams);
   const odds = d && a?.id === d.ev_id && b?.id === d.dep_id ? (d.kapanis ?? d.acilis) : null;
   const x = (one.data ?? []).slice(0, n);
   const y = (two.data ?? []).slice(0, n);
@@ -89,7 +53,7 @@ function Page() {
         description="İki takımın son 5, 10 ya da 15 maçı ve aralarındaki maçlar."
       />
       <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-        <Bulletin value={match} set={setMatch} />
+        {picker}
         <TeamPicker label="Ev sahibi takım" value={a} onPick={setA} />
         <TeamPicker label="Deplasman takımı" value={b} onPick={setB} />
         {error && <p className="text-down">{error}</p>}
@@ -168,6 +132,14 @@ function Page() {
                 <GoalChart list={list} />
               </section>
             ))}
+            <Markets
+              odds={odds}
+              columns={[
+                { label: "Aralarında", list: h2h },
+                { label: "Ev sah.", list: x },
+                { label: "Dep.", list: y, away: true },
+              ]}
+            />
             <section className={`${box} text-sm`}>
               <b>
                 İç saha ({home.length} maç) · Deplasman ({away.length} maç)
@@ -191,11 +163,11 @@ function Page() {
               {h2h.length > 0 && (
                 <p className="text-sm">
                   {h2h.length} maç · {a.name} {won("G")} · beraberlik {won("B")} · {b.name}{" "}
-                  {won("M")} · maç başı {goalAvg.toFixed(2)} gol
+                  {won("M")} · maç başı {goalAvg.toFixed(2).replace(".", ",")} gol
                 </p>
               )}
               {h2h.length ? (
-                <Matches list={h2h.slice(0, 15)} />
+                <Matches list={h2h} />
               ) : (
                 <p className="text-sm text-muted-foreground">Arşivde yok.</p>
               )}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/site/PageHeader";
 import {
@@ -7,6 +7,8 @@ import {
   Form,
   GoalChart,
   Matches,
+  Markets,
+  useBulletin,
   SIZES,
   stats,
   TeamPicker,
@@ -22,6 +24,12 @@ export const Route = createFileRoute("/araclar/form-analizi")({
 
 function Page() {
   const [team, setTeam] = useState<Team | null>(null);
+  const [pair, setPair] = useState<Team[]>([]);
+  const onTeams = useCallback((h: Team | null, w: Team | null) => {
+    setPair([h, w].filter((t): t is Team => t !== null));
+    setTeam(h ?? w);
+  }, []);
+  const { picker, detail } = useBulletin(onTeams);
   const [side, setSide] = useState(0);
   const [n, setN] = useState(15);
   const { data, error } = useApi<TeamMatch[]>(team ? `/takim?id=${team.id}` : "");
@@ -34,7 +42,22 @@ function Page() {
         description="Son maç formu, gol grafiği ve oranlar."
       />
       <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-        <TeamPicker label="Takım ara" value={team} onPick={setTeam} />
+        {picker}
+        {pair.length === 2 && team && (
+          <Choice
+            items={pair.map((t): [number, string] => [t.id, t.name])}
+            value={team.id}
+            set={(id) => setTeam(pair.find((t) => t.id === id) ?? null)}
+          />
+        )}
+        <TeamPicker
+          label="Takım seç"
+          value={team}
+          onPick={(t) => {
+            setTeam(t);
+            setPair([]);
+          }}
+        />
         {error && <p className="text-down">{error}</p>}
         {team && !data && !error && <p className="text-foreground">Yükleniyor…</p>}
         {team && data && (
@@ -73,6 +96,14 @@ function Page() {
                 </div>
               ))}
             </section>
+            <Markets
+              columns={[{ label: `Son ${n}`, list, away: team.id === detail?.dep_id }]}
+              odds={
+                team.id === detail?.ev_id || team.id === detail?.dep_id
+                  ? (detail?.kapanis ?? detail?.acilis)
+                  : null
+              }
+            />
             <section className={box}>
               <Matches list={list} />
             </section>
