@@ -296,7 +296,87 @@ function Page() {
             )}
           </div>
 
-          <div className="overflow-x-auto border-t">
+          {/* Telefon: her maç tek kartta, yatay kaydırma yok */}
+          <ul className="divide-y border-t xl:hidden">
+            {rows.length === 0 && (
+              <li className="py-12 text-center text-sm text-muted-foreground">
+                Bu filtrelere uyan maç yok.
+              </li>
+            )}
+            {rows.map((m) => {
+              const pct = movePct(m);
+              const up = pct >= 0;
+              return (
+                <li key={m.id} className="space-y-2 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 text-xs text-muted-foreground">
+                      <span className="font-mono">{m.time}</span> · {m.country} · {m.league}
+                    </p>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-md px-2 py-1 font-mono text-xs font-bold tabular-nums",
+                        m.score >= STRONG_SCORE
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      Radar {m.score}
+                    </span>
+                  </div>
+                  <p className="font-semibold break-words text-card-foreground">
+                    {m.home} – {m.away}
+                  </p>
+                  {isAnomaly(m) && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand">
+                      <TriangleAlert className="size-3" /> Anomali
+                    </span>
+                  )}
+                  <div className="flex items-center justify-between gap-2 font-mono text-sm tabular-nums">
+                    <span className="font-bold text-brand">{marketOf(m.market).short}</span>
+                    <span>
+                      <span className="text-muted-foreground line-through">
+                        {formatOdd(m.open)}
+                      </span>
+                      <span className="mx-1.5 text-muted-foreground">→</span>
+                      <span className="font-bold text-card-foreground">{formatOdd(m.current)}</span>
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded-md px-2 py-1 text-xs font-bold",
+                        up ? "bg-up/15 text-up" : "bg-down/15 text-down",
+                      )}
+                    >
+                      {up ? "↗" : "↘"} {formatPct(pct)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 *:w-full">
+                    <MasaButton
+                      item={{
+                        id: m.id,
+                        home: m.home,
+                        away: m.away,
+                        league: m.league,
+                        time: m.time,
+                        market: marketOf(m.market).short,
+                        open: m.open,
+                        current: m.current,
+                      }}
+                    />
+                    <Button asChild size="sm" variant="outline" className="font-semibold">
+                      <Link
+                        to="/araclar/oran-analizi-yap"
+                        search={{ market: m.market, oran: m.open }}
+                      >
+                        <Dna /> DNA'yı İncele
+                      </Link>
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="hidden overflow-x-auto border-t xl:block">
             <Table className="min-w-[1020px]">
               <TableHeader>
                 <TableRow>
