@@ -21,6 +21,7 @@ import { Route as VeriRouteImport } from './routes/veri'
 import { Route as AraclarSlugRouteImport } from './routes/araclar/$slug'
 import { Route as AraclarBenzerOranliMaclarRouteImport } from './routes/araclar/benzer-oranli-maclar'
 import { Route as AraclarDusenOranlarRouteImport } from './routes/araclar/dusen-oranlar'
+import { Route as AraclarFormAnaliziRouteImport } from './routes/araclar/form-analizi'
 import { Route as AraclarLigIstatistikleriRouteImport } from './routes/araclar/lig-istatistikleri'
 import { Route as AraclarMacAnalizleriRouteImport } from './routes/araclar/mac-analizleri'
 import { Route as AraclarOranAnaliziYapRouteImport } from './routes/araclar/oran-analizi-yap'
@@ -28,6 +29,7 @@ import { Route as AraclarOranRadariRouteImport } from './routes/araclar/oran-rad
 import { Route as AraclarSkorAnalizRouteImport } from './routes/araclar/skor-analiz'
 import { Route as AraclarTahminPerformansiRouteImport } from './routes/araclar/tahmin-performansi'
 import { Route as AraclarTakimIstatistikleriRouteImport } from './routes/araclar/takim-istatistikleri'
+import { Route as AraclarTakimKarsilastirmaRouteImport } from './routes/araclar/takim-karsilastirma'
 import { Route as AraclarTakimIstatistikleriTakimRouteImport } from './routes/araclar/takim-istatistikleri_.$takim'
 
 const IndexRoute = IndexRouteImport.update({
@@ -91,6 +93,11 @@ const AraclarDusenOranlarRoute = AraclarDusenOranlarRouteImport.update({
   path: '/araclar/dusen-oranlar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AraclarFormAnaliziRoute = AraclarFormAnaliziRouteImport.update({
+  id: '/araclar/form-analizi',
+  path: '/araclar/form-analizi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AraclarLigIstatistikleriRoute =
   AraclarLigIstatistikleriRouteImport.update({
     id: '/araclar/lig-istatistikleri',
@@ -129,6 +136,12 @@ const AraclarTakimIstatistikleriRoute =
     path: '/araclar/takim-istatistikleri',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AraclarTakimKarsilastirmaRoute =
+  AraclarTakimKarsilastirmaRouteImport.update({
+    id: '/araclar/takim-karsilastirma',
+    path: '/araclar/takim-karsilastirma',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AraclarTakimIstatistikleriTakimRoute =
   AraclarTakimIstatistikleriTakimRouteImport.update({
     id: '/araclar/takim-istatistikleri_/$takim',
@@ -149,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/araclar/$slug': typeof AraclarSlugRoute
   '/araclar/benzer-oranli-maclar': typeof AraclarBenzerOranliMaclarRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
+  '/araclar/form-analizi': typeof AraclarFormAnaliziRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/mac-analizleri': typeof AraclarMacAnalizleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
@@ -156,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/araclar/skor-analiz': typeof AraclarSkorAnalizRoute
   '/araclar/tahmin-performansi': typeof AraclarTahminPerformansiRoute
   '/araclar/takim-istatistikleri': typeof AraclarTakimIstatistikleriRoute
+  '/araclar/takim-karsilastirma': typeof AraclarTakimKarsilastirmaRoute
   '/araclar/takim-istatistikleri/$takim': typeof AraclarTakimIstatistikleriTakimRoute
 }
 export interface FileRoutesByTo {
@@ -171,6 +186,7 @@ export interface FileRoutesByTo {
   '/araclar/$slug': typeof AraclarSlugRoute
   '/araclar/benzer-oranli-maclar': typeof AraclarBenzerOranliMaclarRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
+  '/araclar/form-analizi': typeof AraclarFormAnaliziRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/mac-analizleri': typeof AraclarMacAnalizleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
@@ -178,6 +194,7 @@ export interface FileRoutesByTo {
   '/araclar/skor-analiz': typeof AraclarSkorAnalizRoute
   '/araclar/tahmin-performansi': typeof AraclarTahminPerformansiRoute
   '/araclar/takim-istatistikleri': typeof AraclarTakimIstatistikleriRoute
+  '/araclar/takim-karsilastirma': typeof AraclarTakimKarsilastirmaRoute
   '/araclar/takim-istatistikleri/$takim': typeof AraclarTakimIstatistikleriTakimRoute
 }
 export interface FileRoutesById {
@@ -194,6 +211,7 @@ export interface FileRoutesById {
   '/araclar/$slug': typeof AraclarSlugRoute
   '/araclar/benzer-oranli-maclar': typeof AraclarBenzerOranliMaclarRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
+  '/araclar/form-analizi': typeof AraclarFormAnaliziRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/mac-analizleri': typeof AraclarMacAnalizleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
@@ -201,6 +219,7 @@ export interface FileRoutesById {
   '/araclar/skor-analiz': typeof AraclarSkorAnalizRoute
   '/araclar/tahmin-performansi': typeof AraclarTahminPerformansiRoute
   '/araclar/takim-istatistikleri': typeof AraclarTakimIstatistikleriRoute
+  '/araclar/takim-karsilastirma': typeof AraclarTakimKarsilastirmaRoute
   '/araclar/takim-istatistikleri_/$takim': typeof AraclarTakimIstatistikleriTakimRoute
 }
 export interface FileRouteTypes {
@@ -218,6 +237,7 @@ export interface FileRouteTypes {
     | '/araclar/$slug'
     | '/araclar/benzer-oranli-maclar'
     | '/araclar/dusen-oranlar'
+    | '/araclar/form-analizi'
     | '/araclar/lig-istatistikleri'
     | '/araclar/mac-analizleri'
     | '/araclar/oran-analizi-yap'
@@ -225,6 +245,7 @@ export interface FileRouteTypes {
     | '/araclar/skor-analiz'
     | '/araclar/tahmin-performansi'
     | '/araclar/takim-istatistikleri'
+    | '/araclar/takim-karsilastirma'
     | '/araclar/takim-istatistikleri/$takim'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -240,6 +261,7 @@ export interface FileRouteTypes {
     | '/araclar/$slug'
     | '/araclar/benzer-oranli-maclar'
     | '/araclar/dusen-oranlar'
+    | '/araclar/form-analizi'
     | '/araclar/lig-istatistikleri'
     | '/araclar/mac-analizleri'
     | '/araclar/oran-analizi-yap'
@@ -247,6 +269,7 @@ export interface FileRouteTypes {
     | '/araclar/skor-analiz'
     | '/araclar/tahmin-performansi'
     | '/araclar/takim-istatistikleri'
+    | '/araclar/takim-karsilastirma'
     | '/araclar/takim-istatistikleri/$takim'
   id:
     | '__root__'
@@ -262,6 +285,7 @@ export interface FileRouteTypes {
     | '/araclar/$slug'
     | '/araclar/benzer-oranli-maclar'
     | '/araclar/dusen-oranlar'
+    | '/araclar/form-analizi'
     | '/araclar/lig-istatistikleri'
     | '/araclar/mac-analizleri'
     | '/araclar/oran-analizi-yap'
@@ -269,6 +293,7 @@ export interface FileRouteTypes {
     | '/araclar/skor-analiz'
     | '/araclar/tahmin-performansi'
     | '/araclar/takim-istatistikleri'
+    | '/araclar/takim-karsilastirma'
     | '/araclar/takim-istatistikleri_/$takim'
   fileRoutesById: FileRoutesById
 }
@@ -285,6 +310,7 @@ export interface RootRouteChildren {
   AraclarSlugRoute: typeof AraclarSlugRoute
   AraclarBenzerOranliMaclarRoute: typeof AraclarBenzerOranliMaclarRoute
   AraclarDusenOranlarRoute: typeof AraclarDusenOranlarRoute
+  AraclarFormAnaliziRoute: typeof AraclarFormAnaliziRoute
   AraclarLigIstatistikleriRoute: typeof AraclarLigIstatistikleriRoute
   AraclarMacAnalizleriRoute: typeof AraclarMacAnalizleriRoute
   AraclarOranAnaliziYapRoute: typeof AraclarOranAnaliziYapRoute
@@ -292,6 +318,7 @@ export interface RootRouteChildren {
   AraclarSkorAnalizRoute: typeof AraclarSkorAnalizRoute
   AraclarTahminPerformansiRoute: typeof AraclarTahminPerformansiRoute
   AraclarTakimIstatistikleriRoute: typeof AraclarTakimIstatistikleriRoute
+  AraclarTakimKarsilastirmaRoute: typeof AraclarTakimKarsilastirmaRoute
   AraclarTakimIstatistikleriTakimRoute: typeof AraclarTakimIstatistikleriTakimRoute
 }
 
@@ -381,6 +408,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AraclarDusenOranlarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/araclar/form-analizi': {
+      id: '/araclar/form-analizi'
+      path: '/araclar/form-analizi'
+      fullPath: '/araclar/form-analizi'
+      preLoaderRoute: typeof AraclarFormAnaliziRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/araclar/lig-istatistikleri': {
       id: '/araclar/lig-istatistikleri'
       path: '/araclar/lig-istatistikleri'
@@ -430,6 +464,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AraclarTakimIstatistikleriRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/araclar/takim-karsilastirma': {
+      id: '/araclar/takim-karsilastirma'
+      path: '/araclar/takim-karsilastirma'
+      fullPath: '/araclar/takim-karsilastirma'
+      preLoaderRoute: typeof AraclarTakimKarsilastirmaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/araclar/takim-istatistikleri_/$takim': {
       id: '/araclar/takim-istatistikleri_/$takim'
       path: '/araclar/takim-istatistikleri/$takim'
@@ -453,6 +494,7 @@ const rootRouteChildren: RootRouteChildren = {
   AraclarSlugRoute: AraclarSlugRoute,
   AraclarBenzerOranliMaclarRoute: AraclarBenzerOranliMaclarRoute,
   AraclarDusenOranlarRoute: AraclarDusenOranlarRoute,
+  AraclarFormAnaliziRoute: AraclarFormAnaliziRoute,
   AraclarLigIstatistikleriRoute: AraclarLigIstatistikleriRoute,
   AraclarMacAnalizleriRoute: AraclarMacAnalizleriRoute,
   AraclarOranAnaliziYapRoute: AraclarOranAnaliziYapRoute,
@@ -460,6 +502,7 @@ const rootRouteChildren: RootRouteChildren = {
   AraclarSkorAnalizRoute: AraclarSkorAnalizRoute,
   AraclarTahminPerformansiRoute: AraclarTahminPerformansiRoute,
   AraclarTakimIstatistikleriRoute: AraclarTakimIstatistikleriRoute,
+  AraclarTakimKarsilastirmaRoute: AraclarTakimKarsilastirmaRoute,
   AraclarTakimIstatistikleriTakimRoute: AraclarTakimIstatistikleriTakimRoute,
 }
 export const routeTree = rootRouteImport
