@@ -1225,7 +1225,8 @@ def storm_secimler():
                 "h2h_arsiv": storm2.h2h_ozeti(ikili, ev),
             }
             uygun = []
-            for p in storm2.pazar_tahmini(baglam):
+            tahminler = storm2.pazar_tahmini(baglam)
+            for p in tahminler:
                 o = secim_orani(p, oran)
                 if (p["olasilik"] >= SECIM_ESIK and p["sinyal_sayisi"] >= 2
                         and p["uyum"] in ("yüksek", "orta")
@@ -1240,6 +1241,11 @@ def storm_secimler():
                     "oran": o, "olasilik": p["olasilik"], "uyum": p["uyum"],
                     "sinyal_sayisi": p["sinyal_sayisi"],
                     "benzer_mac": benzer["mac_sayisi"] if benzer else 0,
+                    "pazarlar": [
+                        {"pazar": t["pazar"], "secim": t["en_muhtemel"], "olasilik": t["olasilik"],
+                         "oran": secim_orani(t, oran)}
+                        for t in tahminler[:6]
+                    ],
                 })
 
         adaylar.sort(key=lambda a: -a["olasilik"])
