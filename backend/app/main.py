@@ -295,6 +295,16 @@ def pazar_listesi(c, detay):
     return out
 
 
+def kimlik_bul(c, ad):
+    x = c.execute(
+        "select id from (select ev_id as id, ev_ad as ad, tarih from matches where ev_id is not null"
+        " union all select dep_id, dep_ad, tarih from matches where dep_id is not null) t"
+        " where lower(ad) = lower(%s) order by tarih desc limit 1",
+        [ad],
+    ).fetchone()
+    return x["id"] if x else None
+
+
 @app.get("/mac/{mac_id}", dependencies=[Depends(yetki)])
 def mac(mac_id: int):
     with db() as c:
@@ -311,6 +321,10 @@ def mac(mac_id: int):
         ek = c.execute(EK, [mac_id]).fetchone() or {}
         d = c.execute("select detay from match_detail where mac_id = %s", [mac_id]).fetchone()
         pazarlar = pazar_listesi(c, d["detay"] if d else None)
+        # bulten kayitlarinda takim kimligi bos: arsivdeki ayni adli takimdan bulunur
+        for k, a in (("ev_id", "ev_ad"), ("dep_id", "dep_ad")):
+            if ek and ek.get(k) is None:
+                ek[k] = kimlik_bul(c, ozet(r)["ev" if k == "ev_id" else "dep"])
     o = ozet(r)
     o["fark"] = fark(r["acilis"], r["kapanis"])
     o["lig_ad"] = ek.get("lig_ad")
@@ -1529,10 +1543,14 @@ def takim_detay(id: str = Query(..., max_length=20)):
     """Takimin biten tum maclari (yeniden eskiye)."""
     with db() as c:
         rows = c.execute(
-            "select m.id, m.tarih, m.ev_id::text = %s as evde, m.ev_ad, m.dep_ad, m.skor_ev, m.skor_dep,"
+            "with ad as (select lower(ev_ad) as a from matches where ev_id::text = %s"
+            " union select lower(dep_ad) from matches where dep_id::text = %s) "
+            "select m.id, m.tarih, (m.ev_id::text = %s or (m.ev_id is null and lower(m.ev_ad) in (select a from ad))) is true as evde, m.ev_ad, m.dep_ad, m.skor_ev, m.skor_dep,"
             " m.iy_ev, m.iy_dep, l.ad as lig from matches m left join leagues l on l.id = m.lig_id"
-            " where (m.ev_id::text = %s or m.dep_id::text = %s) and " + BITEN + " order by m.tarih desc",
-            [id, id, id],
+            " where (m.ev_id::text = %s or m.dep_id::text = %s"
+            " or (m.ev_id is null and lower(m.ev_ad) in (select a from ad))"
+            " or (m.dep_id is null and lower(m.dep_ad) in (select a from ad))) and " + BITEN + " order by m.tarih desc",
+            [id, id, id, id, id],
         ).fetchall()
     return [{**r, "tarih": tr(r["tarih"])} for r in rows]
 
