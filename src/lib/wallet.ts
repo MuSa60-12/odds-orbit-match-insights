@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isHit } from "@/lib/bulletin-picks";
 import { couponOdd } from "@/lib/coupon";
 import { MAX_AMOUNT, round2 } from "@/lib/money";
 
@@ -19,10 +20,23 @@ const savedCouponSchema = z.object({
   /** Tutar kaydedilirken sanal bakiyeden düşüldü mü */
   deducted: z.boolean(),
   status: statusSchema,
-  /** Güncel oranın kaynağı: kayıt anı, elle giriş ya da simülasyon */
-  source: z.enum(["alindi", "elle", "simule"]),
+  /** Güncel oranın kaynağı; "elle" ve "simule" yalnızca eski kayıtlarda bulunur */
+  source: z.enum(["alindi", "bulten", "elle", "simule"]),
+  /** Sonuçlanan bülten kuponunda ödenen tutar */
+  payout: z.number().nonnegative().optional(),
   rows: z
-    .array(z.object({ label: z.string(), odd: z.number().positive(), current: z.number().positive() }))
+    .array(
+      z.object({
+        label: z.string(),
+        odd: z.number().positive(),
+        current: z.number().positive(),
+        /** Bülten seçimi: maç, pazar anahtarı, başlama saati ve biten maçın skoru */
+        matchId: z.number().optional(),
+        key: z.string().optional(),
+        date: z.string().optional(),
+        score: z.tuple([z.number(), z.number()]).optional(),
+      }),
+    )
     .min(1),
 });
 export type SavedCoupon = z.infer<typeof savedCouponSchema>;
@@ -49,7 +63,10 @@ export function parseWallet(raw: string | null): WalletState {
     if (parsed.success && !coupons.some((c) => c.id === parsed.data.id)) coupons.push(parsed.data);
   }
   return {
-    balance: typeof balance === "number" && Number.isFinite(balance) && balance > 0 ? round2(Math.min(balance, MAX_AMOUNT)) : 0,
+    balance:
+      typeof balance === "number" && Number.isFinite(balance) && balance > 0
+        ? round2(Math.min(balance, MAX_AMOUNT))
+        : 0,
     coupons,
   };
 }
@@ -73,8 +90,14 @@ export type CouponView = {
 };
 
 export function couponView(c: SavedCoupon): CouponView {
-  const takenOdd = couponOdd(c.rows.map((r) => r.odd), c.mode);
-  const currentOdd = couponOdd(c.rows.map((r) => r.current), c.mode);
+  const takenOdd = couponOdd(
+    c.rows.map((r) => r.odd),
+    c.mode,
+  );
+  const currentOdd = couponOdd(
+    c.rows.map((r) => r.current),
+    c.mode,
+  );
   const takenReturn = round2(c.stake * takenOdd);
   const currentReturn = round2(c.stake * currentOdd);
   const diff = round2(currentReturn - takenReturn);
@@ -100,7 +123,7 @@ export function saveCoupon(s: WalletState, coupon: SavedCoupon): WalletState | n
 
 /** Bakiyeden düşülmüş kupon kazanınca alındığı orandaki getirisi bakiyeye işlenir. */
 const credit = (c: SavedCoupon, status: CouponStatus) =>
-  c.deducted && status === "kazandi" ? couponView(c).takenReturn : 0;
+  c.deducted && status === "kazandi" ? (c.payout ?? couponView(c).takenReturn) : 0;
 
 export function setCouponStatus(s: WalletState, id: string, status: CouponStatus): WalletState {
   const c = s.coupons.find((x) => x.id === id);
@@ -122,32 +145,42 @@ export function deleteCoupon(s: WalletState, id: string): WalletState {
   };
 }
 
-export function setCurrentOdd(s: WalletState, id: string, row: number, odd: number): WalletState {
-  return {
-    ...s,
-    coupons: s.coupons.map((c) =>
-      c.id === id
-        ? { ...c, source: "elle" as const, rows: c.rows.map((r, i) => (i === row ? { ...r, current: odd } : r)) }
-        : c,
-    ),
-  };
-}
+export type MatchUpdate = {
+  /** Güncel oran (pazar anahtarına göre); yoksa null */
+  odd: (key: string) => number | null;
+  /** Yalnızca biten maçta dolu */
+  score: [number, number] | null;
+};
 
-/** Güncel oranları alınan oranın ±%12'si içinde rastgele oynatır. */
-export function simulateCurrentOdds(s: WalletState, id: string, rng: () => number): WalletState {
-  return {
-    ...s,
-    coupons: s.coupons.map((c) =>
-      c.id === id
-        ? {
-            ...c,
-            source: "simule" as const,
-            rows: c.rows.map((r) => ({
-              ...r,
-              current: Math.max(1.01, round2(r.odd * (1 + (rng() * 2 - 1) * 0.12))),
-            })),
-          }
-        : c,
-    ),
-  };
+/**
+ * Bekleyen kuponlara bültendeki güncel oranı ve skoru işler. Sonuç belli olunca kuponu
+ * kapatır: kombinede bir seçim yatarsa kaybeder; teklide yalnız tutan seçimler ödenir.
+ */
+export function applyMatches(s: WalletState, matches: Map<number, MatchUpdate>): WalletState {
+  let balance = s.balance;
+  const coupons = s.coupons.map((c) => {
+    if (c.status !== "beklemede" || c.rows.every((r) => r.matchId === undefined)) return c;
+    const rows = c.rows.map((r) => {
+      const m = r.matchId === undefined ? undefined : matches.get(r.matchId);
+      if (!m || !r.key) return r;
+      const score = m.score ?? r.score;
+      return { ...r, current: m.odd(r.key) ?? r.current, ...(score ? { score } : {}) };
+    });
+    const hits = rows.map((r) => (r.key && r.score ? isHit(r.key, r.score) : null));
+    const lost = c.mode === "kombine" && hits.includes(false);
+    const done = lost || hits.every((h) => h !== null);
+    const next: SavedCoupon = { ...c, rows, source: "bulten" };
+    if (!done) return next;
+    const each = c.stake / rows.length;
+    const payout = lost
+      ? 0
+      : round2(
+          c.mode === "kombine"
+            ? couponView(c).takenReturn
+            : rows.reduce((a, r, i) => a + (hits[i] ? each * r.odd : 0), 0),
+        );
+    if (c.deducted) balance = round2(Math.min(MAX_AMOUNT, balance + payout));
+    return { ...next, payout, status: payout > 0 ? ("kazandi" as const) : ("kaybetti" as const) };
+  });
+  return { balance, coupons };
 }
