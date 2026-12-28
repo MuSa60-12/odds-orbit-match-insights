@@ -18,7 +18,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Qu
 from fastapi.middleware.cors import CORSMiddleware
 from psycopg.rows import dict_row
 
-from app import storm2
+from app import storm2, tahmin as tahmin_kaydi
 from app.evren import EVREN_SURUM, evren_analiz
 
 TR = ZoneInfo("Europe/Istanbul")
@@ -839,6 +839,7 @@ def analiz(
         # Sinir dolsa da analiz verilir: yalnizca Storm ile devam edilir
         yanit = evren_analiz(baglam, storm_metin, saglayicilar={} if sinir_doldu else None)
         grafik["evren"] = {"kararlar": yanit["kararlar"], "gemini": not yanit["fallback"]}
+        tahmin_yaz(mac_id, tahmin, yanit["kararlar"], guncel)
         if yanit["fallback"]:  # yedek yanit onbellege ve sayaca yazilmaz
             return {"metin": yanit["storm_metni"], "model": yanit["model"], "motor": motor,
                     "onbellek": False, "grafik": grafik, "yorum": "",
@@ -1366,6 +1367,8 @@ def storm_secimler():
                 adaylar.append({
                     "id": r["id"], "tarih": tr(r["tarih"]), "ev": r["ev_ad"], "dep": r["dep_ad"],
                     "lig": r["lig_kodu"], "pazar": p["pazar"], "secim": p["en_muhtemel"],
+                    "kod": p["kod"],
+                    "secim_no": [x["ad"] for x in p["secenekler"]].index(p["en_muhtemel"]),
                     "oran": o, "olasilik": p["olasilik"], "uyum": p["uyum"],
                     "sinyal_sayisi": p["sinyal_sayisi"],
                     "benzer_mac": benzer["mac_sayisi"] if benzer else 0,
@@ -1726,3 +1729,71 @@ def tani_canli():
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         return {"hata": type(e).__name__}
     return {"kod": 200, "uzunluk": len(metin), "ornek": metin[:2500]}
+
+
+# --- Tahmin kaydi (performans karnesi) ----------------------------------------
+# cron-job.org saatte bir POST /tahmin/uret cagirir; is arka planda calisir.
+TAHMIN_GUNLUK = 20    # gunde en fazla bu kadar mac otomatik kaydedilir
+TAHMIN_TUR = 5        # bir calismada en fazla bu kadar mac icin analiz
+TAHMIN_ISI = {"calisiyor": False, "son_calisma": None, "yeni": 0, "analiz": 0, "hata": ""}
+
+
+def tahmin_yaz(mac_id, tahmin, kararlar, oranlar):
+    """Analizdeki secimleri kaydeder; kayit hatasi analizi bozmaz."""
+    try:
+        sira = {t["kod"]: t for t in tahmin}
+        with db() as c:
+            tahmin_kaydi.hazirla(c)
+            for motor, kod, pazar, secim, no, olas in tahmin_kaydi.karar_satirlari(tahmin, kararlar):
+                oran = secim_orani(dict(sira[kod], en_muhtemel=secim), oranlar)
+                tahmin_kaydi.ekle(c, mac_id, motor, kod, pazar, secim, no, oran, olas,
+                                  EVREN_SURUM if motor == "evren" else
+                                  STORM_SURUM if motor == "storm" else ANALIZ_MODEL)
+    except Exception as e:
+        print("tahmin kaydi hatasi:", type(e).__name__, str(e)[:200])
+
+
+def tahmin_uret_isi():
+    """1) Storm secimleri listesini kaydeder. 2) O maclar icin Gemini/EVREN tahmini alir."""
+    try:
+        secimler = storm_secimler()["secimler"]
+        with db() as c:
+            tahmin_kaydi.hazirla(c)
+            kalan = TAHMIN_GUNLUK - tahmin_kaydi.bugunku_secim_sayisi(c)
+            kayitli = {r["mac_id"] for r in c.execute(
+                "select mac_id from tahminler where motor = 'secim' and mac_id = any(%s)",
+                [[x["id"] for x in secimler]]).fetchall()}
+            for x in [x for x in secimler if x["id"] not in kayitli][:max(0, kalan)]:
+                tahmin_kaydi.ekle(c, x["id"], "secim", x["kod"], x["pazar"], x["secim"],
+                                  x["secim_no"], x["oran"], x["olasilik"], STORM_SURUM)
+                TAHMIN_ISI["yeni"] += 1
+            bekleyen = tahmin_kaydi.bekleyen_maclar(c, TAHMIN_TUR)
+        for mac_id in bekleyen:
+            try:
+                yanit = analiz(mac_id, yenile=False, motor="evren")
+                TAHMIN_ISI["analiz"] += 1
+                if yanit.get("not"):  # Gemini yok/sinir doldu: sonraki calismada tekrar denenir
+                    TAHMIN_ISI["hata"] = yanit["not"]
+                    break
+            except Exception as e:
+                TAHMIN_ISI["hata"] = f"{type(e).__name__}: {e}"[:200]
+    except Exception as e:
+        TAHMIN_ISI["hata"] = f"{type(e).__name__}: {e}"[:200]
+    finally:
+        TAHMIN_ISI.update(calisiyor=False, son_calisma=tr(datetime.now(timezone.utc)))
+
+
+@app.post("/tahmin/uret", dependencies=[Depends(yetki)])
+def tahmin_uret(arka: BackgroundTasks):
+    if TAHMIN_ISI["calisiyor"]:
+        return {"durum": "zaten calisiyor"}
+    TAHMIN_ISI.update(calisiyor=True, yeni=0, analiz=0, hata="")
+    arka.add_task(tahmin_uret_isi)
+    return {"durum": "basladi"}
+
+
+@app.get("/tahmin/durum", dependencies=[Depends(yetki)])
+def tahmin_durum():
+    with db() as c:
+        tahmin_kaydi.hazirla(c)
+        return dict(tahmin_kaydi.ozet(c), is_durumu=TAHMIN_ISI)
