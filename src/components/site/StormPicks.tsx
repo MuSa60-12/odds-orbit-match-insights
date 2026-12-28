@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StormIcon } from "@/components/site/StormMascot";
@@ -175,6 +176,11 @@ export function StormPicks() {
                 <p className="mt-2 text-xs text-muted-foreground">
                   Sinyal uyumu {p.uyum} ({p.sinyal_sayisi} sinyal) · benzer maç {p.benzer_mac}
                 </p>
+                <Button asChild variant="outline" className="mt-3 w-full font-bold">
+                  <Link to="/simulasyon" search={{ mac: p.id }}>
+                    Simülasyon
+                  </Link>
+                </Button>
               </li>
             ))}
           </ul>
