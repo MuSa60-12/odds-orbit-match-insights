@@ -191,18 +191,21 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
 
-  const [engine, setEngine] = useState("");
+  const [note, setNote] = useState("");
   const [grafik, setGrafik] = useState<Grafik | null>(null);
 
-  async function toggle(name: string) {
-    if (open && engine === name) return setOpen(false);
-    setEngine(name);
+  async function toggle() {
+    if (open) return setOpen(false);
     setOpen(true);
     setText("İnceleniyor…");
+    setNote("");
     setGrafik(null);
     try {
-      const d = await get<{ metin: string; grafik?: Grafik }>(`/mac/${m.id}/analiz?motor=${name}`);
+      const d = await get<{ metin: string; yorum?: string; not?: string; grafik?: Grafik }>(
+        `/mac/${m.id}/analiz?motor=evren`,
+      );
       setText(d.metin.replaceAll("**", ""));
+      setNote([d.not, d.yorum].filter(Boolean).join("\n\n").replaceAll("**", ""));
       setGrafik(d.grafik ?? null);
     } catch {
       setText("Bu maç için analiz alınamadı.");
@@ -230,29 +233,21 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
               </div>
             ))}
           </dl>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {["storm", "gemini", "evren"].map((name) => (
-              <Button
-                key={name}
-                variant={open && engine === name ? "default" : "outline"}
-                onClick={() => void toggle(name)}
-              >
-                {name === "storm" ? "Storm" : name === "gemini" ? "Gemini" : "EVREN"}
-              </Button>
-            ))}
-          </div>
+          <Button
+            className="mt-3 w-full font-bold"
+            variant={open ? "default" : "outline"}
+            aria-expanded={open}
+            onClick={() => void toggle()}
+          >
+            Analiz
+          </Button>
           {open && grafik ? (
             <>
-              {engine !== "storm" && (
-                <p className="mt-3 whitespace-pre-line text-sm text-foreground">{text}</p>
-              )}
-              <StormReport grafik={grafik} opening={m.acilis} current={odds} />
-              {engine === "storm" && (
-                <details className="mt-3 text-sm text-foreground">
-                  <summary className="cursor-pointer font-bold text-brand">Yazılı açıklama</summary>
-                  <p className="mt-2 whitespace-pre-line">{text}</p>
-                </details>
-              )}
+              <StormReport grafik={grafik} opening={m.acilis} current={odds} comment={note} />
+              <details className="mt-3 text-sm text-foreground">
+                <summary className="cursor-pointer font-bold text-brand">Ayrıntılı rapor</summary>
+                <p className="mt-2 whitespace-pre-line">{text}</p>
+              </details>
             </>
           ) : (
             open && <p className="mt-3 whitespace-pre-line text-sm text-foreground">{text}</p>
