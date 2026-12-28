@@ -14,11 +14,12 @@ from typing import List, Optional
 from zoneinfo import ZoneInfo
 
 import psycopg
+from fastapi.responses import Response
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from psycopg.rows import dict_row
 
-from app import gecmis_testi, storm2, tahmin as tahmin_kaydi
+from app import gecmis_testi, sayfa_testi, simulasyon, storm2, tahmin as tahmin_kaydi
 from app.evren import EVREN_SURUM, evren_analiz
 
 TR = ZoneInfo("Europe/Istanbul")
@@ -1892,3 +1893,31 @@ def test_sonuc():
         r = c.execute("select olusturma, sonuc from gecmis_testi order by id desc limit 1").fetchone()
     return {"is_durumu": TEST_ISI, "tarih": tr(r["olusturma"]) if r else None,
             "sonuc": r["sonuc"] if r else None}
+
+
+# --- Mac simulasyonu ----------------------------------------------------------
+@app.get("/mac/{mac_id}/simulasyon", dependencies=[Depends(yetki)])
+def mac_simulasyonu(mac_id: int):
+    with db() as c:
+        r = c.execute(SECIM + " where m.id = %s", [mac_id]).fetchone()
+        if not r:
+            raise HTTPException(404, "mac bulunamadi")
+        ek = c.execute("select ev_id, dep_id from matches where id = %s", [mac_id]).fetchone() or {}
+        gecmis, takim = takim_gecmisi(
+            c, [(r["ev_ad"], ek.get("ev_id"), r["dep_ad"], ek.get("dep_id"))], once=r["tarih"]
+        )
+    liste = simulasyon.pencereler(
+        r["kapanis"] or r["acilis"], [g for g in gecmis if g["id"] != mac_id],
+        takim.get(r["ev_ad"]), takim.get(r["dep_ad"]),
+    )
+    if not liste:
+        raise HTTPException(422, "simulasyon icin oran ya da form verisi yok")
+    return {"ev": r["ev_ad"], "dep": r["dep_ad"], "tarih": tr(r["tarih"]), "pencereler": liste}
+
+
+# --- Teshis: Mackolik sayfasi indirme ----------------------------------------
+@app.get("/tani/sayfa", dependencies=[Depends(yetki)])
+def tani_sayfa(url: str = Query(..., max_length=500)):
+    if not sayfa_testi.izinli_mi(url):
+        raise HTTPException(422, "yalnizca mackolik.com adresleri")
+    return Response(sayfa_testi.indir(url), media_type="text/plain; charset=utf-8")
