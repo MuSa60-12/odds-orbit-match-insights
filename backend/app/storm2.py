@@ -150,11 +150,11 @@ def _pmf(lam, k_max=10):
     return p
 
 
-def beklenen_goller(form_ev, form_dep):
+def beklenen_goller(form_ev, form_dep, en_az=MIN_FORM):
     """Iki takimin form ortalamalarindan (atilan + rakibin yedigi)/2 beklenen gol."""
     if not form_ev or not form_dep:
         return None
-    if min(form_ev["mac_sayisi"], form_dep["mac_sayisi"]) < MIN_FORM:
+    if min(form_ev["mac_sayisi"], form_dep["mac_sayisi"]) < en_az:
         return None
 
     def sinirla(x):
