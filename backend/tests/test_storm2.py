@@ -15,6 +15,7 @@ from app.storm2 import (
     takim_eslestir,
     takim_maclari,
     takim_ozeti,
+    tum_pazarlar,
 )
 
 
@@ -81,6 +82,20 @@ class EslestirmeTest(unittest.TestCase):
         self.assertEqual(len(takim_maclari(out, "a")), 2)  # ayni adli baska kimlik karismaz
         self.assertEqual(takim_ozeti(takim_maclari(out, "a"), "a")["mac_sayisi"], 2)
         self.assertEqual(h2h_ozeti(takim_maclari(takim_maclari(out, "a"), "b"), "a")["ev_galibiyet"], 1)
+
+
+class TumPazarlarTest(unittest.TestCase):
+    def test_ana_ve_detay_pazarlar(self):
+        oran = {"ms1": 1.8, "msx": 3.4, "ms2": 3.9, "cs1x": 1.2, "cs12": 1.25, "csx2": 1.8, "kg_var": 1.7}
+        detay = [{"ad": "Korner", "satirlar": [
+            {"sov": "9.5", "sonuclar": [{"no": 1, "ad": "Alt", "oran": 1.8}, {"no": 2, "ad": "Üst", "oran": 1.7}]},
+            {"sov": "0", "sonuclar": [{"no": 1, "ad": None, "oran": 5.0}]},
+        ]}]
+        out = tum_pazarlar(oran, detay, [], None, None)
+        self.assertEqual([p["ad"] for p in out], ["Maç Sonucu", "Çifte Şans", "Korner"])
+        self.assertAlmostEqual(sum(x["piyasa"] for x in out[0]["secenekler"]), 100, delta=0.2)
+        self.assertAlmostEqual(sum(x["piyasa"] for x in out[1]["secenekler"]), 200, delta=0.2)
+        self.assertEqual((out[2]["cizgi"], out[2]["secim"], out[2]["storm"]), ("9.5", "Üst", None))
 
 
 class PoissonTest(unittest.TestCase):
