@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { growthTable, kellyPct, riskLevel, stepsToTarget, suggestStake, targetStatus } from "@/lib/bankroll";
+import { isHit, marketProb } from "@/lib/bulletin-picks";
+import {
+  growthTable,
+  kellyPct,
+  riskLevel,
+  stepsToTarget,
+  suggestStake,
+  targetStatus,
+} from "@/lib/bankroll";
 import { couponOdd, impliedProb, simulateCoupon, summarizeCoupon } from "@/lib/coupon";
 import { parseAmount } from "@/lib/money";
 import { mulberry32 } from "@/lib/seeded";
 import {
   addBalance,
+  applyMatches,
   couponView,
   deleteCoupon,
   parseWallet,
@@ -15,9 +24,19 @@ import {
 
 describe("kasa yönetimi", () => {
   it("risk stratejileri kasanın %2, %5 ve %10'unu önerir", () => {
-    expect(suggestStake({ bankroll: 2000, strategy: "dusuk" })).toMatchObject({ stake: 40, reserve: 1960, level: "yesil" });
-    expect(suggestStake({ bankroll: 2000, strategy: "orta" })).toMatchObject({ stake: 100, level: "sari" });
-    expect(suggestStake({ bankroll: 2000, strategy: "yuksek" })).toMatchObject({ stake: 200, level: "kirmizi" });
+    expect(suggestStake({ bankroll: 2000, strategy: "dusuk" })).toMatchObject({
+      stake: 40,
+      reserve: 1960,
+      level: "yesil",
+    });
+    expect(suggestStake({ bankroll: 2000, strategy: "orta" })).toMatchObject({
+      stake: 100,
+      level: "sari",
+    });
+    expect(suggestStake({ bankroll: 2000, strategy: "yuksek" })).toMatchObject({
+      stake: 200,
+      level: "kirmizi",
+    });
   });
 
   it("sabit tutar kasayı aşamaz", () => {
@@ -72,7 +91,14 @@ describe("kupon simülatörü", () => {
   it("verilen ihtimalle EV hesaplanır", () => {
     expect(summarizeCoupon([{ odd: 2, prob: 60 }], 100, "kombine").ev).toBe(20);
     // Tekli: 100 TL iki seçime 50'şer bölünür
-    const s = summarizeCoupon([{ odd: 2, prob: 60 }, { odd: 3, prob: 30 }], 100, "tekli");
+    const s = summarizeCoupon(
+      [
+        { odd: 2, prob: 60 },
+        { odd: 3, prob: 30 },
+      ],
+      100,
+      "tekli",
+    );
     expect(s.payout).toBe(250);
     expect(s.ev).toBe(5);
     expect(couponOdd([2, 3], "tekli")).toBe(2.5);
@@ -104,7 +130,9 @@ describe("sanal bakiye", () => {
     const s = addBalance({ balance: 0, coupons: [] }, 500);
     expect(saveCoupon(s, coupon)?.balance).toBe(400);
     expect(saveCoupon({ balance: 50, coupons: [] }, coupon)).toBeNull();
-    expect(saveCoupon({ balance: 50, coupons: [] }, { ...coupon, deducted: false })?.balance).toBe(50);
+    expect(saveCoupon({ balance: 50, coupons: [] }, { ...coupon, deducted: false })?.balance).toBe(
+      50,
+    );
   });
 
   it("kazanan kuponun getirisi bakiyeye işlenir, geri alınınca düşer", () => {
@@ -131,6 +159,51 @@ describe("sanal bakiye", () => {
 
   it("bozuk kayıt boş bakiye olarak okunur", () => {
     expect(parseWallet("{oops")).toEqual({ balance: 0, coupons: [] });
-    expect(parseWallet(JSON.stringify({ balance: 300, coupons: [coupon, { id: 1 }] })).coupons).toHaveLength(1);
+    expect(
+      parseWallet(JSON.stringify({ balance: 300, coupons: [coupon, { id: 1 }] })).coupons,
+    ).toHaveLength(1);
+  });
+});
+
+describe("bülten kuponu", () => {
+  const row = (matchId: number, key: string) => ({ label: key, odd: 2, current: 2, matchId, key });
+  const coupon = (mode: "tekli" | "kombine"): SavedCoupon => ({
+    id: mode,
+    createdAt: "2026-12-28T09:00:00.000Z",
+    mode,
+    stake: 100,
+    deducted: true,
+    status: "beklemede",
+    source: "alindi",
+    rows: [row(1, "ms1"), row(2, "au25_ust")],
+  });
+  const match = (score: [number, number] | null) => ({ odd: () => 1.8, score });
+
+  it("piyasa ihtimali marjdan arındırılır ve skorla seçim belirlenir", () => {
+    expect(marketProb({ kg_var: 1.8, kg_yok: 1.8 }, "kg_var")).toBeCloseTo(50);
+    expect(isHit("au25_ust", [2, 1])).toBe(true);
+    expect(isHit("csx2", [2, 1])).toBe(false);
+  });
+
+  it("sonuç gelmeden güncel oran yazılır, kupon beklemede kalır", () => {
+    const s = applyMatches(
+      { balance: 0, coupons: [coupon("kombine")] },
+      new Map([[1, match(null)]]),
+    );
+    expect(s.coupons[0]!.rows[0]!.current).toBe(1.8);
+    expect(s.coupons[0]!.status).toBe("beklemede");
+  });
+
+  it("kombine tek yanlışta yatar; tekli yalnız tutan seçimi öder, iki kez ödemez", () => {
+    const results = new Map([
+      [1, match([1, 0])],
+      [2, match([1, 0])],
+    ]);
+    const lost = applyMatches({ balance: 0, coupons: [coupon("kombine")] }, results);
+    expect([lost.balance, lost.coupons[0]!.status]).toEqual([0, "kaybetti"]);
+    const single = applyMatches({ balance: 0, coupons: [coupon("tekli")] }, results);
+    expect([single.balance, single.coupons[0]!.payout]).toEqual([100, 100]);
+    expect(applyMatches(single, results).balance).toBe(100);
+    expect(parseWallet(JSON.stringify(single)).coupons).toHaveLength(1);
   });
 });
