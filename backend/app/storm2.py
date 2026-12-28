@@ -338,3 +338,108 @@ def pazar_tahmini(b):
             sonuc.append(p)
 
     return sonuc
+
+
+# --- Macta acilmis tum pazarlar ----------------------------------------------
+# (kod, ad, [(oran kolonu, secenek adi)], toplam olasilik)
+ANA_PAZARLAR = (
+    ("ms", "Maç Sonucu", (("ms1", "1"), ("msx", "X"), ("ms2", "2")), 1),
+    ("cs", "Çifte Şans", (("cs1x", "1-X"), ("cs12", "1-2"), ("csx2", "X-2")), 2),
+    ("au15", "1,5 Alt/Üst", (("au15_alt", "Alt"), ("au15_ust", "Üst")), 1),
+    ("au25", "2,5 Alt/Üst", (("au25_alt", "Alt"), ("au25_ust", "Üst")), 1),
+    ("au35", "3,5 Alt/Üst", (("au35_alt", "Alt"), ("au35_ust", "Üst")), 1),
+    ("kg", "Karşılıklı Gol", (("kg_var", "Var"), ("kg_yok", "Yok")), 1),
+    ("tga", "Toplam Gol Aralığı", (("tga_01", "0-1"), ("tga_23", "2-3"), ("tga_45", "4-5"), ("tga_6p", "6+")), 1),
+    ("iy", "İlk Yarı Sonucu", (("iy1", "1"), ("iyx", "X"), ("iy2", "2")), 1),
+    ("iyau15", "İlk Yarı 1,5 Alt/Üst", (("iyau15_alt", "Alt"), ("iyau15_ust", "Üst")), 1),
+    ("iyms", "İlk Yarı / Maç Sonucu", tuple(
+        (f"iyms_{a}{b}".lower(), f"{a.upper()}/{b.upper()}") for a in "1x2" for b in "1x2"), 1),
+)
+
+
+def _oran(x):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if v > 1.0 else None
+
+
+def piyasa_yuzdeleri(oranlar, hedef=1):
+    """Marji temizlenmis yuzdeler. Ters oranlar toplami hedefin altindaysa pazarda
+    eksik secenek vardir; yuzdeler sisirilmesin diye ham (1/oran) birakilir."""
+    ters = [1 / o for o in oranlar]
+    toplam = sum(ters)
+    carpan = hedef / toplam if toplam > hedef else 1.0
+    return [100.0 * t * carpan for t in ters]
+
+
+def _storm_olasiliklari(tahmin, form_ev, form_dep):
+    """Storm'un birden fazla sinyalle hesaplayabildigi pazarlar: {kod: {secenek: yuzde}}."""
+    sonuc = {}
+    for t in tahmin or []:
+        if t["sinyal_sayisi"] < 2:
+            continue
+        p = [s["olasilik"] for s in t["secenekler"]]
+        if t["kod"] == "ms":
+            sonuc["ms"] = {"1": p[0], "X": p[1], "2": p[2]}
+            sonuc["cs"] = {"1-X": p[0] + p[1], "1-2": p[0] + p[2], "X-2": p[1] + p[2]}
+        elif t["kod"] == "kg":
+            sonuc["kg"] = {"Var": p[0], "Yok": p[1]}
+        else:
+            sonuc[t["kod"]] = {"Üst": p[0], "Alt": p[1]}
+    return sonuc
+
+
+def _tga_form(form_ev, form_dep):
+    lam = beklenen_goller(form_ev, form_dep)
+    if not lam:
+        return None
+    pois = poisson_pazarlari(*lam)["ust"]
+    # iki Poisson'un toplami da Poisson'dur
+    p = _pmf(lam[0] + lam[1], 20)
+    iki_ve_ustu = pois[1.5]
+    return {"0-1": 100 - iki_ve_ustu, "2-3": 100 * (p[2] + p[3]),
+            "4-5": 100 * (p[4] + p[5]), "6+": 100 * sum(p[6:])}
+
+
+def _kayit(ad, cizgi, secenekler, hedef, storm):
+    """secenekler: [(ad, oran)]. En az iki oran yoksa pazar acik sayilmaz."""
+    if len(secenekler) < 2:
+        return None
+    piyasa = piyasa_yuzdeleri([o for _, o in secenekler], hedef)
+    liste = [
+        {"ad": a, "oran": o, "piyasa": round(piyasa[i], 1),
+         "storm": round(storm[a], 1) if storm and a in storm else None}
+        for i, (a, o) in enumerate(secenekler)
+    ]
+    en = max(liste, key=lambda x: x["storm"] if x["storm"] is not None else x["piyasa"])
+    return {"ad": ad, "cizgi": cizgi, "secim": en["ad"], "oran": en["oran"],
+            "piyasa": en["piyasa"], "storm": en["storm"], "secenekler": liste}
+
+
+def tum_pazarlar(oran, detaylar, tahmin, form_ev, form_dep):
+    """Ana oranlar + mac detayindaki diger pazarlar. Storm yuzdesi yalnizca ana
+    gol/sonuc pazarlarinda verilir; digerlerinde sadece piyasa olasiligi vardir."""
+    storm = _storm_olasiliklari(tahmin, form_ev, form_dep)
+    tga = _tga_form(form_ev, form_dep)
+    sonuc = []
+    for kod, ad, alanlar, hedef in ANA_PAZARLAR:
+        secenekler = [(a, _oran(oran.get(k))) for k, a in alanlar]
+        if any(o is None for _, o in secenekler):
+            continue
+        model = storm.get(kod)
+        if kod == "tga" and tga:
+            piyasa = piyasa_yuzdeleri([o for _, o in secenekler])
+            a, b = AGIRLIK["piyasa"], AGIRLIK["form"]
+            model = {s: (a * piyasa[i] + b * tga[s]) / (a + b) for i, (s, _) in enumerate(secenekler)}
+        sonuc.append(_kayit(ad, None, secenekler, hedef, model))
+    for p in detaylar or []:
+        hedef = 2 if "ifte" in p["ad"] else 1
+        for satir in p["satirlar"]:
+            secenekler = [
+                (str(x["ad"] or x["no"]), _oran(x["oran"])) for x in satir["sonuclar"] if _oran(x["oran"])
+            ]
+            cizgi = None if satir["sov"] in ("0", "0.0", None) else str(satir["sov"])
+            sonuc.append(_kayit(p["ad"], cizgi, secenekler, hedef, None))
+    return [x for x in sonuc if x]

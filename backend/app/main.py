@@ -746,6 +746,14 @@ def analiz(
         r = c.execute(SECIM + " where m.id = %s", [mac_id]).fetchone()
         if not r:
             raise HTTPException(404, "mac bulunamadi")
+        # tum pazarlar icin detay eksikse once Mackolik'ten tamamlanir (hata analizi bozmaz)
+        try:
+            if morebets_tazele(c, r):
+                c.commit()
+                r = c.execute(SECIM + " where m.id = %s", [mac_id]).fetchone()
+        except Exception as e:
+            c.rollback()
+            print("morebets tazeleme hatasi:", type(e).__name__, str(e)[:200])
         guncel = r["kapanis"] or r["acilis"]
         if not guncel or any(guncel.get(z) is None for z in ("ms1", "msx", "ms2")):
             raise HTTPException(422, "bu mac icin MS oranlari yok, analiz yapilamaz")
@@ -760,6 +768,8 @@ def analiz(
             ANALIZ_ONBELLEK.move_to_end(anahtar)
             return dict(ANALIZ_ONBELLEK[anahtar], onbellek=True)
         ek = c.execute(EK, [mac_id]).fetchone() or {}
+        d = c.execute("select detay from match_detail where mac_id = %s", [mac_id]).fetchone()
+        detaylar = pazar_listesi(c, d["detay"] if d else None)
         benzer = benzer_istatistik(c, mac_id, guncel)
         taban = lig_tabani(c, r["lig_kodu"], mac_id)
         gecmis, takim = takim_gecmisi(
@@ -794,8 +804,31 @@ def analiz(
     # tahmin icin tum cekirdek oranlar kullanilir
     tahmin = storm2.pazar_tahmini(dict(baglam, guncel_oranlar=guncel))
     baglam["pazar_tahmini"] = tahmin
+    pazarlar = storm2.tum_pazarlar(
+        guncel, detaylar, tahmin, form["form_ev_arsiv"], form["form_dep_arsiv"]
+    )
     if not kapanis_var:
         baglam["not"] = "Kapanış oranı henüz yok; eldeki oranlar açılış oranlarıdır, oran hareketi hesaplanamaz."
+
+    grafik = {
+        "benzer": benzer,
+        "lig": taban,
+        "form": {
+            "ev_ad": r["ev_ad"], "dep_ad": r["dep_ad"],
+            "ev": form["form_ev_arsiv"], "dep": form["form_dep_arsiv"],
+            "h2h": form["h2h_arsiv"],
+            "h2h_maclar": [
+                {"tarih": tr(g["tarih"]), "ev": g["ev_ad"], "dep": g["dep_ad"],
+                 "skor": [g["skor_ev"], g["skor_dep"]]}
+                for g in ikili[:5]
+            ],
+        },
+        "pazarlar": pazarlar,
+        "tahmin": [
+            {"pazar": p["pazar"], "secim": p["en_muhtemel"], "olasilik": p["olasilik"]}
+            for p in tahmin
+        ],
+    }
 
     if motor == "storm":
         metin = storm_metin(baglam)
@@ -809,29 +842,13 @@ def analiz(
             yanit = evren_analiz(baglam, storm_metin)
             metin = yanit["metin"]
             if yanit.get("fallback"):  # yedek yanit onbellege ve sayaca yazilmaz
-                return {"metin": metin, "model": yanit["model"], "motor": motor, "onbellek": False}
+                return {"metin": metin, "model": yanit["model"], "motor": motor, "onbellek": False,
+                        "grafik": grafik}
         else:
             metin = gemini_metin(baglam)
         ANALIZ_SAYAC["adet"] += 1
     sonuc = {"metin": metin, "model": model_adi, "motor": motor, "onbellek": False,
-             "grafik": {
-                 "benzer": benzer,
-                 "lig": taban,
-                 "form": {
-                     "ev_ad": r["ev_ad"], "dep_ad": r["dep_ad"],
-                     "ev": form["form_ev_arsiv"], "dep": form["form_dep_arsiv"],
-                     "h2h": form["h2h_arsiv"],
-                     "h2h_maclar": [
-                         {"tarih": tr(g["tarih"]), "ev": g["ev_ad"], "dep": g["dep_ad"],
-                          "skor": [g["skor_ev"], g["skor_dep"]]}
-                         for g in ikili[:5]
-                     ],
-                 },
-                 "tahmin": [
-                     {"pazar": p["pazar"], "secim": p["en_muhtemel"], "olasilik": p["olasilik"]}
-                     for p in tahmin
-                 ],
-             }}
+             "grafik": grafik}
     ANALIZ_ONBELLEK[anahtar] = sonuc
     while len(ANALIZ_ONBELLEK) > 300:
         ANALIZ_ONBELLEK.popitem(last=False)
