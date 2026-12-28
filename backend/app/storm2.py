@@ -242,6 +242,8 @@ def _pazar(kod, ad, secenekler, bilesenler):
         "piyasadan_fark_puan": round(nihai[en] - piyasa[en], 1),
         "uyum": _etiket_uyum(en, mevcut),
         "sinyal_sayisi": len(mevcut),
+        # gecmis testi icin her sinyalin agirligi ve tum yuzdeleri
+        "bilesenler": {k: (a, list(p)) for k, (a, p) in mevcut.items()},
     }
 
 
