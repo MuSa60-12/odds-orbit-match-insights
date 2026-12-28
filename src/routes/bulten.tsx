@@ -3,6 +3,10 @@ import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Button } from "@/components/ui/button";
 import { StormReport, type Grafik } from "@/components/site/StormReport";
+import { useSlip } from "@/hooks/use-slip";
+import { MARKETS } from "@/lib/bulletin-picks";
+import { couponOdd } from "@/lib/coupon";
+import { cn } from "@/lib/utils";
 
 const API = "https://mac-takip-api.onrender.com";
 const KEY = "oranradar.apiKey";
@@ -78,6 +82,7 @@ function BultenPage() {
   const [finished, setFinished] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const [retry, setRetry] = useState(0);
+  const { selections, clear } = useSlip();
 
   useEffect(() => {
     get<League[]>("/lig-listesi")
@@ -121,7 +126,12 @@ function BultenPage() {
   return (
     <>
       <PageHeader eyebrow="Maçlar" title="Bülten" description="Gerçek maçlar ve iddaa oranları." />
-      <section className="mx-auto w-full max-w-4xl space-y-3 px-4 py-6 sm:px-6">
+      <section
+        className={cn(
+          "mx-auto w-full max-w-4xl space-y-3 px-4 py-6 sm:px-6",
+          selections.length > 0 && "pb-24",
+        )}
+      >
         <div className="flex gap-2">
           {["Dün", "Bugün", "Yarın"].map((label, i) => (
             <Button
@@ -182,6 +192,26 @@ function BultenPage() {
           </Button>
         )}
       </section>
+
+      {selections.length > 0 && (
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 px-3 lg:bottom-4">
+          <div className="mx-auto flex max-w-4xl items-center gap-3 rounded-xl border border-primary bg-card p-3 shadow-lg">
+            <p className="min-w-0 flex-1 text-sm font-bold text-foreground">
+              {selections.length} seçim · toplam oran{" "}
+              {couponOdd(
+                selections.map((x) => x.odd),
+                "kombine",
+              ).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}
+            </p>
+            <Button variant="ghost" size="sm" onClick={clear}>
+              Temizle
+            </Button>
+            <Button asChild size="sm">
+              <Link to="/araclar/kupon-simulatoru">Kupona git</Link>
+            </Button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -192,6 +222,33 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
   const [open, setOpen] = useState(false);
 
   const [note, setNote] = useState("");
+  const [more, setMore] = useState(false);
+  const { selections, toggle: pick } = useSlip();
+  const chosen = selections.find((x) => x.match.id === m.id)?.key;
+  // Kupona yalnız başlamamış maç eklenir
+  const open_ = !m.bitti && !m.skor && new Date(m.tarih).getTime() > Date.now();
+
+  const oddButton = (label: string, k: string) => {
+    const value = odd(odds, k);
+    const active = chosen === k;
+    return (
+      <button
+        key={k}
+        type="button"
+        disabled={!open_ || value === "–"}
+        aria-pressed={active}
+        aria-label={`${m.ev} – ${m.dep} ${label} oranını kupona ekle`}
+        onClick={() => pick(m, k)}
+        className={cn(
+          "rounded-md border py-1 text-center",
+          active ? "border-primary bg-primary text-primary-foreground" : "border-border",
+        )}
+      >
+        <span className={cn("block text-xs", !active && "text-muted-foreground")}>{label}</span>
+        <span className={cn("block font-bold", !active && "text-foreground")}>{value}</span>
+      </button>
+    );
+  };
   const [grafik, setGrafik] = useState<Grafik | null>(null);
 
   async function toggle() {
@@ -225,14 +282,30 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
           <p className="mt-2 text-xs text-muted-foreground">
             {!m.kapanis ? "Açılış oranı" : m.bitti ? "Kapanış oranı" : "Güncel oran"}
           </p>
-          <dl className="mt-1 grid grid-cols-3 gap-2 text-center sm:grid-cols-6">
-            {COLUMNS.map(([label, k]) => (
-              <div key={k} className="rounded-md border border-border py-1">
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="font-bold text-foreground">{odd(odds, k)}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="mt-1 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {COLUMNS.map(([label, k]) => oddButton(label, k))}
+          </div>
+          {open_ && (
+            <>
+              <button
+                type="button"
+                aria-expanded={more}
+                onClick={() => setMore(!more)}
+                className="mt-2 text-xs font-bold text-brand"
+              >
+                {more ? "Diğer oranları gizle" : "Diğer oranlar"}
+              </button>
+              {more &&
+                MARKETS.map((market) => (
+                  <div key={market.name} className="mt-2">
+                    <p className="text-xs text-muted-foreground">{market.name}</p>
+                    <div className="mt-1 grid grid-cols-3 gap-2">
+                      {market.keys.map((k, i) => oddButton(market.options[i] ?? k, k))}
+                    </div>
+                  </div>
+                ))}
+            </>
+          )}
           <Button
             className="mt-3 w-full font-bold"
             variant={open ? "default" : "outline"}

@@ -184,6 +184,111 @@ function TahminKaydi() {
   );
 }
 
+type Test = {
+  is_durumu: { calisiyor: boolean; islenen: number; toplam: number; hata: string };
+  tarih: string | null;
+  sonuc: {
+    mac: number;
+    yetersiz: boolean;
+    sinama_mac?: number;
+    oneri?: boolean;
+    secenekler?: {
+      ad: string;
+      agirlik: Record<"piyasa" | "benzer" | "form" | "h2h", number>;
+      n: number;
+      brier: number;
+      isabet: number;
+    }[];
+    pazarlar?: { pazar: string; n: number; isabet: number }[];
+  } | null;
+};
+
+function GecmisTesti() {
+  const [data, setData] = useState<Test | null>(null);
+  const [text, setText] = useState("");
+
+  async function run(start: boolean) {
+    setText("");
+    try {
+      if (start) {
+        await call("/test/calistir", "POST");
+        setText("Test başladı. Birkaç dakika sürebilir; sonucu sonra gösterin.");
+      }
+      setData(await call<Test>("/test/sonuc"));
+    } catch (e) {
+      setText(e instanceof Error ? e.message : "Sunucuya ulaşılamadı.");
+    }
+  }
+
+  const result = data?.sonuc;
+  const pct = (n: number) => `%${Math.round(n * 100)}`;
+
+  return (
+    <div className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+      <p className="font-bold">Geçmiş testi (Storm)</p>
+      <p className="text-xs text-muted-foreground">
+        Biten maçlarda yalnız maç öncesi veriyle sınar; canlı karneye karışmaz.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => void run(true)}>Testi başlat</Button>
+        <Button variant="outline" onClick={() => void run(false)}>
+          Sonucu göster
+        </Button>
+      </div>
+      {text && <p>{text}</p>}
+      {data?.is_durumu.calisiyor && (
+        <p>
+          Çalışıyor: {data.is_durumu.islenen} / {data.is_durumu.toplam || "…"}
+        </p>
+      )}
+      {data?.is_durumu.hata && <p className="text-destructive">{data.is_durumu.hata}</p>}
+      {data && !result && !data.is_durumu.calisiyor && <p>Henüz sonuç yok.</p>}
+      {result?.yetersiz && <p>Yeterli maç bulunamadı ({result.mac}).</p>}
+      {result?.secenekler && (
+        <>
+          <p className="text-xs text-muted-foreground">
+            {when(data?.tarih ?? null)} · {result.mac} maç · karşılaştırma en yeni{" "}
+            {result.sinama_mac} maçta
+          </p>
+          <ul className="space-y-2">
+            {result.secenekler.map((s) => (
+              <li key={s.ad} className="rounded-lg border border-border p-2">
+                <p className="flex justify-between gap-2 font-bold">
+                  <span>{s.ad}</span>
+                  <span className="tabular-nums">
+                    isabet %{s.isabet.toLocaleString("tr-TR")} · puan{" "}
+                    {s.brier.toLocaleString("tr-TR")}
+                  </span>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  piyasa {pct(s.agirlik.piyasa)} · benzer {pct(s.agirlik.benzer)} · form{" "}
+                  {pct(s.agirlik.form)} · H2H {pct(s.agirlik.h2h)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">Puanda düşük olan daha iyidir.</p>
+          <p className="font-bold">
+            {result.oneri
+              ? "Ölçümle seçilen ağırlık daha iyi çıktı."
+              : "Ağırlık değiştirmeyi gerektirecek bir fark çıkmadı."}
+          </p>
+          <ul className="text-xs">
+            {result.pazarlar?.map((p) => (
+              <li key={p.pazar} className="flex justify-between gap-2">
+                <span>{p.pazar}</span>
+                <span className="tabular-nums">
+                  isabet %{p.isabet.toLocaleString("tr-TR")} · {p.n} maç
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
 function VeriPage() {
   const [hasKey, setHasKey] = useState(false);
   const [draft, setDraft] = useState("");
@@ -317,6 +422,7 @@ function VeriPage() {
               ))}
             </ul>
             <TahminKaydi />
+            <GecmisTesti />
             <Araclar />
             <Button variant="outline" onClick={() => saveKey("")}>
               Anahtarı bu cihazdan sil
