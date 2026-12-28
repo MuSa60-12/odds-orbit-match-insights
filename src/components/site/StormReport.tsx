@@ -4,7 +4,10 @@ export type Grafik = {
   form?: FormBilgisi;
   tahmin?: { pazar: string; secim: string; olasilik: number }[];
   pazarlar?: Pazar[];
+  evren?: { kararlar: Karar[]; gemini: boolean };
 };
+type Tek = { secim: string; olasilik: number };
+type Karar = Tek & { kod: string; pazar: string; storm: Tek; gemini: Tek | null };
 type Secenek = { ad: string; oran: number; piyasa: number; storm: number | null };
 type Pazar = {
   ad: string;
@@ -154,14 +157,14 @@ const marketName = (p: Pazar) => (p.cizgi ? `${p.ad} (${p.cizgi.replace(".", ","
 function AllMarkets({ markets }: { markets: Pazar[] }) {
   // Çifte şans doğası gereği yüksek çıkar; öne çıkanlara alınmaz.
   const top = markets
-    .filter((p) => p.oran >= 1.3 && p.ad !== "Çifte Şans")
+    .filter((p) => p.ad !== "Çifte Şans")
     .sort((a, b) => (b.storm ?? b.piyasa) - (a.storm ?? a.piyasa))
     .slice(0, 5);
   return (
     <>
       {top.length > 0 && (
         <>
-          <p className="text-sm font-bold">En olası seçimler (oran 1,30 ve üzeri)</p>
+          <p className="text-sm font-bold">En olası seçimler</p>
           <ul className="space-y-1 rounded-lg border border-border p-2 text-xs">
             {top.map((p, i) => (
               <li key={i} className="flex items-center gap-2">
@@ -220,15 +223,42 @@ function AllMarkets({ markets }: { markets: Pazar[] }) {
   );
 }
 
+function Decisions({ items }: { items: Karar[] }) {
+  return (
+    <>
+      <p className="text-sm font-bold">EVREN kararı</p>
+      <div className="grid grid-cols-2 gap-2">
+        {items.map((k) => (
+          <div key={k.kod} className="min-w-0 rounded-lg border border-border p-2 text-xs">
+            <p className="text-muted-foreground">{k.pazar}</p>
+            <p className="truncate font-bold">{k.secim}</p>
+            <p className="font-bold text-brand">%{num(k.olasilik)}</p>
+            <p className="mt-1 truncate text-muted-foreground">
+              Storm: {k.storm.secim} %{num(k.storm.olasilik)}
+            </p>
+            {k.gemini && (
+              <p className="truncate text-muted-foreground">
+                Gemini: {k.gemini.secim} %{num(k.gemini.olasilik)}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** Analizin görsel özeti: tahmin, form, H2H, piyasa/benzer/lig karşılaştırması. */
 export function StormReport({
   grafik,
   opening,
   current,
+  comment,
 }: {
   grafik: Grafik;
   opening: Odds;
   current: Odds;
+  comment?: string;
 }) {
   const ms = implied(current, ["ms1", "msx", "ms2"]);
   const au = implied(current, ["au25_ust", "au25_alt"]);
@@ -254,7 +284,9 @@ export function StormReport({
 
   return (
     <div className="mt-3 space-y-3 text-foreground">
-      {grafik.tahmin?.length ? (
+      {grafik.evren?.kararlar.length ? <Decisions items={grafik.evren.kararlar} /> : null}
+      {comment && <p className="whitespace-pre-line text-sm">{comment}</p>}
+      {!grafik.evren && grafik.tahmin?.length ? (
         <>
           <p className="text-sm font-bold">Storm olası sonuçlar</p>
           <div className="grid grid-cols-2 gap-2">

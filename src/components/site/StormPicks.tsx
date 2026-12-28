@@ -125,8 +125,7 @@ export function StormPicks() {
       {data && !needKey && (
         <>
           <p className="text-sm text-muted-foreground">
-            Önümüzdeki 36 saatten {data.taranan} maç tarandı. Olasılığı %60 ve üstü, oranı 1,30 ve
-            üstü olan seçimler.
+            Önümüzdeki 36 saatten {data.taranan} maç tarandı. Olasılığı %60 ve üstü olan seçimler.
           </p>
           {data.secimler.length === 0 && (
             <p className="text-sm text-foreground">Şu an ölçütlere uyan maç yok.</p>
