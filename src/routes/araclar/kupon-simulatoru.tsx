@@ -9,15 +9,9 @@ import { Switch } from "@/components/ui/switch";
 import { BalanceCard } from "@/components/site/BalanceCard";
 import { ToolShell } from "@/components/site/ToolShell";
 import { pageHead } from "@/data/site";
+import { useSlip } from "@/hooks/use-slip";
 import { useWallet } from "@/hooks/use-wallet";
-import {
-  currentOdds,
-  marketProb,
-  MARKETS,
-  oddFor,
-  pickLabel,
-  type BulletinMatch,
-} from "@/lib/bulletin-picks";
+import { oddFor, pickLabel, type BulletinMatch } from "@/lib/bulletin-picks";
 import {
   SIM_TRIALS,
   simulateCoupon,
@@ -35,7 +29,7 @@ export const Route = createFileRoute("/araclar/kupon-simulatoru")({
   head: () =>
     pageHead(
       "Kupon Simülatörü",
-      "Bültenden maç seçerek kupon yapın; toplam oranı, olası kazancı, birleşik ihtimali ve beklenen değeri görün, 1000 denemelik simülasyon çalıştırın.",
+      "Bültende seçtiğiniz maçlardan kupon yapın; toplam oranı, olası kazancı, birleşik ihtimali ve beklenen değeri görün, 1000 denemelik simülasyon çalıştırın.",
     ),
   component: Page,
 });
@@ -43,25 +37,9 @@ export const Route = createFileRoute("/araclar/kupon-simulatoru")({
 const API = "https://mac-takip-api.onrender.com";
 const KEY = "oranradar.apiKey";
 
-type Selection = {
-  match: BulletinMatch;
-  key: string;
-  odd: number;
-  prob: number;
-};
-
 /** Türkiye saatine göre bugünden n gün sonrası, YYYY-AA-GG. */
 const day = (time: number) =>
   new Date(time).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
-
-const clock = (t: string) =>
-  new Date(t).toLocaleString("tr-TR", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Istanbul",
-  });
 
 async function fetchDay(date: string): Promise<BulletinMatch[]> {
   let key = "";
@@ -252,176 +230,15 @@ function SavedCard({ coupon }: { coupon: SavedCoupon }) {
   );
 }
 
-function BulletinPicker({
-  selections,
-  onToggle,
-}: {
-  selections: Selection[];
-  onToggle: (match: BulletinMatch, key: string) => void;
-}) {
-  const [offset, setOffset] = useState(0);
-  const [matches, setMatches] = useState<BulletinMatch[] | null>(null);
-  const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
-  const [openId, setOpenId] = useState<number | null>(null);
-  const [retry, setRetry] = useState(0);
-  const [shown, setShown] = useState(15);
-
-  useEffect(() => {
-    let active = true;
-    setMatches(null);
-    setError("");
-    setShown(15);
-    fetchDay(day(Date.now() + offset * 86_400_000))
-      .then((list) => active && setMatches(list))
-      .catch((e: unknown) => {
-        if (active) setError(e instanceof Error ? e.message : "Sunucuya ulaşılamadı.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [offset, retry]);
-
-  const q = query.trim().toLocaleLowerCase("tr-TR");
-  // Yalnız henüz başlamamış ve maç sonucu oranı olan maçlar
-  const list = (matches ?? []).filter(
-    (m) =>
-      new Date(m.tarih).getTime() > Date.now() &&
-      oddFor(m, "ms1") !== null &&
-      (!q || `${m.ev} ${m.dep}`.toLocaleLowerCase("tr-TR").includes(q)),
-  );
-
-  return (
-    <div className="grid gap-3">
-      <div className="flex gap-2">
-        {["Bugün", "Yarın"].map((label, i) => (
-          <Button
-            key={label}
-            type="button"
-            variant={offset === i ? "default" : "outline"}
-            aria-pressed={offset === i}
-            onClick={() => setOffset(i)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-      <Input
-        aria-label="Takım ara"
-        placeholder="Takım ara"
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setShown(15);
-        }}
-      />
-      {error && (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm text-destructive">{error}</p>
-          <Button type="button" size="sm" variant="outline" onClick={() => setRetry((n) => n + 1)}>
-            Tekrar dene
-          </Button>
-          <Button asChild size="sm" variant="outline">
-            <Link to="/veri">Anahtar gir</Link>
-          </Button>
-        </div>
-      )}
-      {!matches && !error && <p className="text-sm text-muted-foreground">Bülten yükleniyor…</p>}
-      {matches && list.length === 0 && (
-        <p className="text-sm text-muted-foreground">Başlamamış maç bulunamadı.</p>
-      )}
-      <ul className="grid gap-2">
-        {list.slice(0, shown).map((m) => {
-          const chosen = selections.find((x) => x.match.id === m.id);
-          const open = openId === m.id;
-          return (
-            <li key={m.id} className="rounded-xl bg-surface p-3">
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => setOpenId(open ? null : m.id)}
-                className="w-full text-left"
-              >
-                <span className="block text-xs text-muted-foreground">{clock(m.tarih)}</span>
-                <span className="block font-bold text-foreground">
-                  {m.ev} – {m.dep}
-                </span>
-                {chosen && (
-                  <span className="block text-xs font-bold text-primary">
-                    {pickLabel(chosen.key)} · {formatOddTR(chosen.odd)}
-                  </span>
-                )}
-              </button>
-              {open && (
-                <div className="mt-3 grid gap-2">
-                  {MARKETS.map((market) => {
-                    const items = market.keys.flatMap((key, i) => {
-                      const odd = oddFor(m, key);
-                      return odd === null ? [] : [{ key, odd, option: market.options[i] }];
-                    });
-                    if (items.length === 0) return null;
-                    return (
-                      <div key={market.name}>
-                        <p className="text-xs text-muted-foreground">{market.name}</p>
-                        <div className="mt-1 grid grid-cols-3 gap-2">
-                          {items.map((o) => (
-                            <Button
-                              key={o.key}
-                              type="button"
-                              size="sm"
-                              variant={chosen?.key === o.key ? "default" : "outline"}
-                              aria-pressed={chosen?.key === o.key}
-                              aria-label={`${m.ev} – ${m.dep} ${market.name} ${o.option}`}
-                              onClick={() => onToggle(m, o.key)}
-                              className="justify-between font-mono tabular-nums"
-                            >
-                              <span>{o.option}</span>
-                              <span>{formatOddTR(o.odd)}</span>
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {list.length > shown && (
-        <Button type="button" variant="outline" onClick={() => setShown((n) => n + 15)}>
-          Daha fazla maç
-        </Button>
-      )}
-    </div>
-  );
-}
-
 function Page() {
   const { balance, coupons, save, update } = useWallet();
-  const [selections, setSelections] = useState<Selection[]>([]);
+  const { selections, toggle, clear } = useSlip();
   const [stakeText, setStakeText] = useState("100");
   const [mode, setMode] = useState<CouponMode>("kombine");
   const [deduct, setDeduct] = useState(true);
   const [sim, setSim] = useState<SimulationResult | null>(null);
   const [error, setError] = useState("");
   const [refreshNote, setRefreshNote] = useState("");
-
-  // Aynı maçtan tek seçim: aynı düğme kaldırır, başka düğme değiştirir.
-  const toggle = (match: BulletinMatch, key: string) => {
-    const odd = oddFor(match, key);
-    if (odd === null) return;
-    const prob = marketProb(currentOdds(match), key) ?? 100 / odd;
-    setSelections((list) => {
-      const rest = list.filter((x) => x.match.id !== match.id);
-      const same = list.some((x) => x.match.id === match.id && x.key === key);
-      if (same) return rest;
-      return rest.length >= 20 ? list : [...rest, { match, key, odd, prob }];
-    });
-    setSim(null);
-    setError("");
-  };
 
   // Bekleyen kuponların maç günlerini bültenden okur: güncel oran ve biten maçın skoru.
   const pendingDays = [
@@ -509,7 +326,7 @@ function Page() {
       );
       return;
     }
-    setSelections([]);
+    clear();
     setSim(null);
     toast(
       deduct ? `Kupon kaydedildi, ${formatTL(stake)} sanal bakiyeden düşüldü` : "Kupon kaydedildi",
@@ -525,16 +342,19 @@ function Page() {
           aria-labelledby="kupon-baslik"
           className="grid content-start gap-5 rounded-2xl border bg-card p-5 sm:p-6"
         >
-          <h2 id="kupon-baslik" className="font-display text-2xl font-bold text-foreground">
-            Bültenden seç
-          </h2>
-          <BulletinPicker selections={selections} onToggle={toggle} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="kupon-baslik" className="font-display text-2xl font-bold text-foreground">
+              Kuponum ({selections.length})
+            </h2>
+            <Button asChild variant="outline">
+              <Link to="/bulten">Bültenden maç ekle</Link>
+            </Button>
+          </div>
 
-          <div className="grid gap-2 border-t pt-5">
-            <h3 className="text-sm font-bold text-foreground">Kuponum ({selections.length})</h3>
+          <div className="grid gap-2">
             {selections.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                Bir maça dokunup oranı seçin; kupona eklenir.
+                Kuponunuz boş. Bültende bir maçın oranına dokunun.
               </p>
             )}
             <ul className="grid gap-2">
@@ -557,7 +377,10 @@ function Page() {
                     variant="ghost"
                     size="icon"
                     aria-label={`${x.match.ev} – ${x.match.dep} seçimini çıkar`}
-                    onClick={() => toggle(x.match, x.key)}
+                    onClick={() => {
+                      toggle(x.match, x.key);
+                      setSim(null);
+                    }}
                   >
                     <Trash2 />
                   </Button>
