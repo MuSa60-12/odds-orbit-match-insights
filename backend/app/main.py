@@ -1749,6 +1749,15 @@ def tahmin_yaz(mac_id, tahmin, kararlar, oranlar):
                 tahmin_kaydi.ekle(c, mac_id, motor, kod, pazar, secim, no, oran, olas,
                                   EVREN_SURUM if motor == "evren" else
                                   STORM_SURUM if motor == "storm" else ANALIZ_MODEL)
+                if motor != "storm":
+                    continue
+                # ayni mac ve pazar icin piyasa favorisi (karnede kiyas)
+                secenekler = [oranlar.get(k) for k in SECIM_ORAN[kod]]
+                fav = tahmin_kaydi.favori(secenekler)
+                if fav:
+                    ad = sira[kod]["secenekler"][fav[0]]["ad"]
+                    tahmin_kaydi.ekle(c, mac_id, "favori", kod, pazar, ad, fav[0],
+                                      float(secenekler[fav[0]]), fav[1], "piyasa")
     except Exception as e:
         print("tahmin kaydi hatasi:", type(e).__name__, str(e)[:200])
 
@@ -1797,3 +1806,12 @@ def tahmin_durum():
     with db() as c:
         tahmin_kaydi.hazirla(c)
         return dict(tahmin_kaydi.ozet(c), is_durumu=TAHMIN_ISI)
+
+
+@app.get("/tahmin/karne", dependencies=[Depends(yetki)])
+def tahmin_karne(gun: int = Query(0, ge=0, le=365)):
+    """Kayitli tahminlerin gercek sonuclari (gun=0: tumu)."""
+    with db() as c:
+        tahmin_kaydi.hazirla(c)
+        satirlar = tahmin_kaydi.karne_satirlari(c, gun)
+    return {"motorlar": tahmin_kaydi.karne(satirlar), "min_ornek": tahmin_kaydi.MIN_ORNEK}
