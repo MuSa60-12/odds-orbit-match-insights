@@ -18,7 +18,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Qu
 from fastapi.middleware.cors import CORSMiddleware
 from psycopg.rows import dict_row
 
-from app import storm2, tahmin as tahmin_kaydi
+from app import gecmis_testi, storm2, tahmin as tahmin_kaydi
 from app.evren import EVREN_SURUM, evren_analiz
 
 TR = ZoneInfo("Europe/Istanbul")
@@ -408,7 +408,7 @@ def yuzdeler(r):
     }
 
 
-def benzer_istatistik(c, mac_id, oran):
+def benzer_istatistik(c, mac_id, oran, once=None):
     """Arsivde kapanis MS oranlari benzer maclarin sonuc dagilimi (once %5, az ise %10 bant)."""
     try:
         ms1, msx, ms2 = float(oran["ms1"]), float(oran["msx"]), float(oran["ms2"])
@@ -419,6 +419,8 @@ def benzer_istatistik(c, mac_id, oran):
         d = max(0.06, x * bant)
         return [x - d, x + d]
 
+    # gecmis testinde yalnizca o mactan onceki arsiv kullanilir
+    tarih_kosulu, tarih_par = ("and m.tarih < %s ", [once]) if once else ("", [])
     sonuc = None
     for bant in (0.05, 0.10):
         par = [mac_id] + aralik(ms1, bant) + aralik(msx, bant) + aralik(ms2, bant)
@@ -428,8 +430,8 @@ def benzer_istatistik(c, mac_id, oran):
             "where r.asama = 'arsiv' and m.id <> %s "
             "and m.skor_ev is not null and m.skor_dep is not null "
             "and r.ms1 between %s and %s and r.msx between %s and %s "
-            "and r.ms2 between %s and %s",
-            par,
+            "and r.ms2 between %s and %s " + tarih_kosulu,
+            par + tarih_par,
         ).fetchone()
         sonuc = yuzdeler(r)
         if sonuc:
@@ -1815,3 +1817,78 @@ def tahmin_karne(gun: int = Query(0, ge=0, le=365)):
         tahmin_kaydi.hazirla(c)
         satirlar = tahmin_kaydi.karne_satirlari(c, gun)
     return {"motorlar": tahmin_kaydi.karne(satirlar), "min_ornek": tahmin_kaydi.MIN_ORNEK}
+
+
+# --- Gecmis testi -------------------------------------------------------------
+TEST_ISI = {"calisiyor": False, "islenen": 0, "toplam": 0, "hata": ""}
+TEST_TABLO = ("create table if not exists gecmis_testi (id bigserial primary key, "
+              "olusturma timestamptz not null default now(), sonuc jsonb not null)")
+
+
+def gecmis_testi_isi(adet):
+    try:
+        with db() as c:
+            # son 120 gunun biten maclarindan rastgele (ama tekrarlanabilir) orneklem
+            maclar_ = c.execute(
+                SECIM + " where m.tarih between now() - interval '120 days' and now() - interval '3 days' "
+                "and m.skor_ev is not null and m.skor_dep is not null "
+                "and coalesce(r.ms1, k.ms1, a.ms1) > 1 order by md5(m.id::text) limit %s", [adet]
+            ).fetchall()
+            maclar_.sort(key=lambda r: r["tarih"])
+            TEST_ISI["toplam"] = len(maclar_)
+            ek = {x["id"]: x for x in c.execute(
+                "select id, ev_id, dep_id, iy_ev, iy_dep from matches where id = any(%s)",
+                [[r["id"] for r in maclar_]]).fetchall()}
+            gecmis, takim = takim_gecmisi(
+                c, [(r["ev_ad"], ek[r["id"]]["ev_id"], r["dep_ad"], ek[r["id"]]["dep_id"]) for r in maclar_],
+                yil=3)
+            dizin = {}
+            for g in gecmis:
+                for k in {g["ev_id"], g["dep_id"]}:
+                    dizin.setdefault(k, []).append(g)
+            sonuclar = []
+            for r in maclar_:
+                TEST_ISI["islenen"] += 1
+                oran = r["kapanis"] or r["acilis"]
+                if not oran or any(oran.get(z) is None or oran[z] <= 1 for z in ("ms1", "msx", "ms2")):
+                    continue
+                ev, dep = takim.get(r["ev_ad"]), takim.get(r["dep_ad"])
+                # sizinti olmasin: yalnizca bu mactan onceki maclar
+                once = {g["id"]: g for g in dizin.get(ev, []) + dizin.get(dep, [])
+                        if g["tarih"] < r["tarih"] - timedelta(hours=3)}
+                form, _ = form_baglami(sorted(once.values(), key=lambda g: g["tarih"], reverse=True), ev, dep)
+                baglam = {
+                    "mac": {"ev": r["ev_ad"], "deplasman": r["dep_ad"]},
+                    "guncel_oranlar": oran,
+                    "ima_edilen_olasilik_yuzde": olasilik(oran["ms1"], oran["msx"], oran["ms2"]),
+                    "benzer_maclar_arsiv": benzer_istatistik(c, r["id"], oran, once=r["tarih"]),
+                    **form,
+                }
+                x = ek[r["id"]]
+                sonuclar.append(gecmis_testi.ornekler(
+                    storm2.pazar_tahmini(baglam), r["skor_ev"], r["skor_dep"], x["iy_ev"], x["iy_dep"]))
+            sonuc = gecmis_testi.degerlendir(sonuclar)
+            c.execute(TEST_TABLO)
+            c.execute("insert into gecmis_testi (sonuc) values (%s::jsonb)", [json.dumps(sonuc)])
+    except Exception as e:
+        TEST_ISI["hata"] = f"{type(e).__name__}: {e}"[:200]
+    finally:
+        TEST_ISI["calisiyor"] = False
+
+
+@app.post("/test/calistir", dependencies=[Depends(yetki)])
+def test_calistir(arka: BackgroundTasks, adet: int = Query(400, ge=50, le=800)):
+    if TEST_ISI["calisiyor"]:
+        return {"durum": "zaten calisiyor"}
+    TEST_ISI.update(calisiyor=True, islenen=0, toplam=0, hata="")
+    arka.add_task(gecmis_testi_isi, adet)
+    return {"durum": "basladi"}
+
+
+@app.get("/test/sonuc", dependencies=[Depends(yetki)])
+def test_sonuc():
+    with db() as c:
+        c.execute(TEST_TABLO)
+        r = c.execute("select olusturma, sonuc from gecmis_testi order by id desc limit 1").fetchone()
+    return {"is_durumu": TEST_ISI, "tarih": tr(r["olusturma"]) if r else None,
+            "sonuc": r["sonuc"] if r else None}
