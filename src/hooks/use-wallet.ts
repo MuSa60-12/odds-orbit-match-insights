@@ -7,9 +7,9 @@ import {
   resetBalance,
   saveCoupon,
   setCouponStatus,
-  setCurrentOdd,
-  simulateCurrentOdds,
+  applyMatches,
   type CouponStatus,
+  type MatchUpdate,
   type SavedCoupon,
   type WalletState,
 } from "@/lib/wallet";
@@ -72,9 +72,9 @@ export function useWallet() {
       commit(next);
       return true;
     },
-    setStatus: (id: string, status: CouponStatus) => commit(setCouponStatus(snapshot(), id, status)),
+    setStatus: (id: string, status: CouponStatus) =>
+      commit(setCouponStatus(snapshot(), id, status)),
     remove: (id: string) => commit(deleteCoupon(snapshot(), id)),
-    setCurrent: (id: string, row: number, odd: number) => commit(setCurrentOdd(snapshot(), id, row, odd)),
-    simulateCurrent: (id: string) => commit(simulateCurrentOdds(snapshot(), id, Math.random)),
+    update: (matches: Map<number, MatchUpdate>) => commit(applyMatches(snapshot(), matches)),
   };
 }
