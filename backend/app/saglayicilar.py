@@ -130,6 +130,8 @@ def gemini_cagir(
     timeout: Optional[float] = None,
     fallback_metin: str = "",
     post_fn: Callable[[str, Dict[str, str], Dict[str, Any], float], Dict[str, Any]] = post_json,
+    json_yanit: bool = False,
+    max_token: int = VARSAYILAN_MAX_TOKEN,
 ) -> SaglayiciYaniti:
     t0 = time.monotonic()
     model_adi = (model or os.environ.get("GEMINI_MODEL") or os.environ.get("ANALIZ_MODEL") or "gemini-3.5-flash-lite").removeprefix("models/")
@@ -141,8 +143,10 @@ def gemini_cagir(
     payload = {
         "system_instruction": {"parts": [{"text": sistem}]},
         "contents": [{"role": "user", "parts": [{"text": kullanici_istemi_olustur(baglam)}]}],
-        "generationConfig": {"maxOutputTokens": VARSAYILAN_MAX_TOKEN},
+        "generationConfig": {"maxOutputTokens": max_token},
     }
+    if json_yanit:
+        payload["generationConfig"]["responseMimeType"] = "application/json"
     headers = {"x-goog-api-key": anahtar}
     sure = timeout if timeout is not None else _zaman_asimi()
     try:

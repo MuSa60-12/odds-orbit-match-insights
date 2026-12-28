@@ -830,25 +830,33 @@ def analiz(
         ],
     }
 
-    if motor == "storm":
-        metin = storm_metin(baglam)
-    else:
-        bugun = datetime.now(TR).date().isoformat()
-        if ANALIZ_SAYAC["gun"] != bugun:
-            ANALIZ_SAYAC["gun"], ANALIZ_SAYAC["adet"] = bugun, 0
-        if ANALIZ_SAYAC["adet"] >= ANALIZ_LIMIT:
-            raise HTTPException(429, f"günlük Gemini analiz sınırı doldu ({ANALIZ_LIMIT}); Storm'u dene")
-        if motor == "evren":
-            yanit = evren_analiz(baglam, storm_metin)
-            metin = yanit["metin"]
-            if yanit.get("fallback"):  # yedek yanit onbellege ve sayaca yazilmaz
-                return {"metin": metin, "model": yanit["model"], "motor": motor, "onbellek": False,
-                        "grafik": grafik}
-        else:
-            metin = gemini_metin(baglam)
+    bugun = datetime.now(TR).date().isoformat()
+    if ANALIZ_SAYAC["gun"] != bugun:
+        ANALIZ_SAYAC["gun"], ANALIZ_SAYAC["adet"] = bugun, 0
+    sinir_doldu = ANALIZ_SAYAC["adet"] >= ANALIZ_LIMIT
+
+    if motor == "evren":
+        # Sinir dolsa da analiz verilir: yalnizca Storm ile devam edilir
+        yanit = evren_analiz(baglam, storm_metin, saglayicilar={} if sinir_doldu else None)
+        grafik["evren"] = {"kararlar": yanit["kararlar"], "gemini": not yanit["fallback"]}
+        if yanit["fallback"]:  # yedek yanit onbellege ve sayaca yazilmaz
+            return {"metin": yanit["storm_metni"], "model": yanit["model"], "motor": motor,
+                    "onbellek": False, "grafik": grafik, "yorum": "",
+                    "not": ("Günlük Gemini sınırı doldu; analiz yalnızca Storm ile yapıldı."
+                            if sinir_doldu else "Gemini'ye ulaşılamadı; analiz yalnızca Storm ile yapıldı.")}
         ANALIZ_SAYAC["adet"] += 1
-    sonuc = {"metin": metin, "model": model_adi, "motor": motor, "onbellek": False,
-             "grafik": grafik}
+        sonuc = {"metin": yanit["storm_metni"], "model": yanit["model"], "motor": motor,
+                 "onbellek": False, "grafik": grafik, "yorum": yanit["yorum"], "not": ""}
+    else:
+        if motor == "storm":
+            metin = storm_metin(baglam)
+        else:
+            if sinir_doldu:
+                raise HTTPException(429, f"günlük Gemini analiz sınırı doldu ({ANALIZ_LIMIT}); Storm'u dene")
+            metin = gemini_metin(baglam)
+            ANALIZ_SAYAC["adet"] += 1
+        sonuc = {"metin": metin, "model": model_adi, "motor": motor, "onbellek": False,
+                 "grafik": grafik}
     ANALIZ_ONBELLEK[anahtar] = sonuc
     while len(ANALIZ_ONBELLEK) > 300:
         ANALIZ_ONBELLEK.popitem(last=False)
@@ -1289,7 +1297,6 @@ SECIM_SAAT = 36          # onumuzdeki kac saatin maclari taranir
 SECIM_TARA = 150         # en fazla taranacak mac
 SECIM_ADET = 15          # listede en fazla kac secim
 SECIM_ESIK = 60.0        # Storm olasiligi en az
-SECIM_MIN_ORAN = 1.30    # cok dusuk oranli "bariz" secimler elenir
 SECIM_ONBELLEK = {"zaman": 0.0, "veri": None}
 SECIM_ORAN = {
     "au15": ("au15_ust", "au15_alt"), "au25": ("au25_ust", "au25_alt"),
@@ -1351,7 +1358,7 @@ def storm_secimler():
                 o = secim_orani(p, oran)
                 if (p["olasilik"] >= SECIM_ESIK and p["sinyal_sayisi"] >= 2
                         and p["uyum"] in ("yüksek", "orta")
-                        and o is not None and o >= SECIM_MIN_ORAN):
+                        and o is not None and o > 1):
                     uygun.append((p, o))
             if uygun:
                 p, o = max(uygun, key=lambda u: u[0]["olasilik"])
