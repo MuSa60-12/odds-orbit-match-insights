@@ -106,6 +106,84 @@ function Araclar() {
   );
 }
 
+type Tahminler = {
+  sayilar: Record<string, { toplam: number; bugun: number }>;
+  son: { ev: string; dep: string; pazar: string; secim: string; oran: number | null }[];
+  is_durumu: {
+    calisiyor: boolean;
+    son_calisma: string | null;
+    yeni: number;
+    analiz: number;
+    hata: string;
+  };
+};
+
+const ENGINES = [
+  ["secim", "Storm seçimleri"],
+  ["storm", "Storm"],
+  ["gemini", "Gemini"],
+  ["evren", "EVREN"],
+] as const;
+
+function TahminKaydi() {
+  const [data, setData] = useState<Tahminler | null>(null);
+  const [text, setText] = useState("");
+
+  async function run(start: boolean) {
+    setText("");
+    try {
+      if (start) {
+        await call("/tahmin/uret", "POST");
+        setText("Kayıt başladı. 1-2 dakika sonra durumu yenileyin.");
+      }
+      setData(await call<Tahminler>("/tahmin/durum"));
+    } catch (e) {
+      setText(e instanceof Error ? e.message : "Sunucuya ulaşılamadı.");
+    }
+  }
+
+  return (
+    <div className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+      <p className="font-bold">Tahmin kaydı</p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => void run(true)}>Şimdi kaydet</Button>
+        <Button variant="outline" onClick={() => void run(false)}>
+          Durumu göster
+        </Button>
+      </div>
+      {text && <p>{text}</p>}
+      {data && (
+        <>
+          <ul>
+            {ENGINES.map(([key, label]) => (
+              <li key={key} className="flex justify-between gap-3">
+                <span>{label}</span>
+                <span className="tabular-nums">
+                  bugün {data.sayilar[key]?.bugun ?? 0} · toplam {data.sayilar[key]?.toplam ?? 0}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">
+            {data.is_durumu.calisiyor ? "Çalışıyor" : "Boşta"} · son çalışma{" "}
+            {when(data.is_durumu.son_calisma)} · yeni maç {data.is_durumu.yeni} · analiz{" "}
+            {data.is_durumu.analiz}
+          </p>
+          {data.is_durumu.hata && <p className="text-xs text-destructive">{data.is_durumu.hata}</p>}
+          <ul className="space-y-1 text-xs">
+            {data.son.map((x, i) => (
+              <li key={i} className="border-t border-border pt-1">
+                {x.ev} – {x.dep} · {x.pazar}: <b>{x.secim}</b>
+                {x.oran ? ` · ${x.oran.toLocaleString("tr-TR", { minimumFractionDigits: 2 })}` : ""}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
 function VeriPage() {
   const [hasKey, setHasKey] = useState(false);
   const [draft, setDraft] = useState("");
@@ -238,6 +316,7 @@ function VeriPage() {
                 </li>
               ))}
             </ul>
+            <TahminKaydi />
             <Araclar />
             <Button variant="outline" onClick={() => saveKey("")}>
               Anahtarı bu cihazdan sil
