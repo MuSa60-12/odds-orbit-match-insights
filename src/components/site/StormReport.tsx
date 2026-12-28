@@ -1,6 +1,35 @@
 export type Grafik = {
   benzer: Yuzde | null;
   lig: Yuzde | null;
+  form?: FormBilgisi;
+  tahmin?: { pazar: string; secim: string; olasilik: number }[];
+};
+type Takim = {
+  mac_sayisi: number;
+  galibiyet: number;
+  beraberlik: number;
+  maglubiyet: number;
+  atilan_ort: number;
+  yenilen_ort: number;
+  ust25_yuzde: number;
+  kg_var_yuzde: number;
+  son5: string;
+};
+type FormBilgisi = {
+  ev_ad: string;
+  dep_ad: string;
+  ev: Takim | null;
+  dep: Takim | null;
+  h2h: {
+    mac_sayisi: number;
+    ev_galibiyet: number;
+    beraberlik: number;
+    dep_galibiyet: number;
+    gol_ortalamasi: number;
+    ust25_yuzde: number;
+    kg_var_yuzde: number;
+  } | null;
+  h2h_maclar: { tarih: string; ev: string; dep: string; skor: [number, number] }[];
 };
 type Yuzde = {
   mac_sayisi: number;
@@ -21,7 +50,95 @@ function implied(odds: Odds, keys: string[]) {
   return inv.every((x) => x > 0 && x < 1) ? inv.map((x) => (100 * x) / sum) : null;
 }
 
-/** Storm analizinin görsel özeti: piyasa, benzer maçlar ve lig karşılaştırması. */
+const RESULT_COLOR: Record<string, string> = {
+  G: "bg-up text-background",
+  B: "bg-muted text-foreground",
+  M: "bg-down text-background",
+};
+
+function TeamForm({ name, data }: { name: string; data: Takim | null }) {
+  return (
+    <div className="min-w-0 rounded-lg border border-border p-2 text-xs">
+      <p className="truncate font-bold">{name}</p>
+      {data ? (
+        <>
+          <div className="mt-1 flex gap-1" aria-label="Son 5 maç, yeniden eskiye">
+            {[...data.son5].map((r, i) => (
+              <span
+                key={i}
+                className={`flex size-5 items-center justify-center rounded text-[10px] font-bold ${RESULT_COLOR[r] ?? ""}`}
+              >
+                {r}
+              </span>
+            ))}
+          </div>
+          <p className="mt-1">
+            Son {data.mac_sayisi}: {data.galibiyet}G {data.beraberlik}B {data.maglubiyet}M
+          </p>
+          <p>
+            Gol: {num(data.atilan_ort, 1)} atılan · {num(data.yenilen_ort, 1)} yenilen
+          </p>
+          <p>2,5 Üst %{num(data.ust25_yuzde)}</p>
+          <p>KG Var %{num(data.kg_var_yuzde)}</p>
+        </>
+      ) : (
+        <p className="mt-1 text-muted-foreground">Arşivde maç yok</p>
+      )}
+    </div>
+  );
+}
+
+function FormSection({ form }: { form: FormBilgisi }) {
+  const h = form.h2h;
+  return (
+    <>
+      <p className="text-sm font-bold">Takım formu</p>
+      <div className="grid grid-cols-2 gap-2">
+        <TeamForm name={form.ev_ad} data={form.ev} />
+        <TeamForm name={form.dep_ad} data={form.dep} />
+      </div>
+      <p className="text-sm font-bold">Aralarındaki maçlar</p>
+      {h ? (
+        <div className="rounded-lg border border-border p-2 text-xs">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {[
+              [form.ev_ad, h.ev_galibiyet],
+              ["Beraberlik", h.beraberlik],
+              [form.dep_ad, h.dep_galibiyet],
+            ].map(([label, value], i) => (
+              <div key={i} className="min-w-0">
+                <p className="truncate text-muted-foreground">{label}</p>
+                <p className="text-lg font-bold">{value}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-1 text-center text-muted-foreground">
+            {h.mac_sayisi} maç · gol ort. {num(h.gol_ortalamasi, 1)} · 2,5 Üst %{num(h.ust25_yuzde)}{" "}
+            · KG %{num(h.kg_var_yuzde)}
+          </p>
+          <ul className="mt-2 space-y-1">
+            {form.h2h_maclar.map((m, i) => (
+              <li key={i} className="flex items-center gap-2 border-t border-border pt-1">
+                <span className="text-muted-foreground">
+                  {new Date(m.tarih).toLocaleDateString("tr-TR")}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-right">{m.ev}</span>
+                <b className="tabular-nums">
+                  {m.skor[0]}-{m.skor[1]}
+                </b>
+                <span className="min-w-0 flex-1 truncate">{m.dep}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">Arşivde karşılaşma yok.</p>
+      )}
+    </>
+  );
+}
+
+/** Storm analizinin görsel özeti: tahmin, form, H2H, piyasa/benzer/lig karşılaştırması. */
 export function StormReport({
   grafik,
   opening,
@@ -55,6 +172,22 @@ export function StormReport({
 
   return (
     <div className="mt-3 space-y-3 text-foreground">
+      {grafik.tahmin?.length ? (
+        <>
+          <p className="text-sm font-bold">Storm olası sonuçlar</p>
+          <div className="grid grid-cols-2 gap-2">
+            {grafik.tahmin.map((t) => (
+              <div key={t.pazar} className="min-w-0 rounded-lg border border-border p-2 text-xs">
+                <p className="text-muted-foreground">{t.pazar}</p>
+                <p className="truncate font-bold">{t.secim}</p>
+                <p className="font-bold text-brand">%{num(t.olasilik)}</p>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {grafik.form && <FormSection form={grafik.form} />}
+      <p className="text-sm font-bold">Piyasa, benzer maçlar, lig</p>
       <div className="flex flex-wrap gap-3 text-xs">
         {sources.map(([name, color]) => (
           <span key={name} className="flex items-center gap-1">
