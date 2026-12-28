@@ -124,6 +124,25 @@ def h2h_ozeti(satirlar, ev_id):
     }
 
 
+def takim_eslestir(satirlar, kimlikler):
+    """Iki tarafi ortak takim anahtarina cevirir. kimlikler: {takim_id: anahtar}.
+    Kimligi bos kayitlarda (bulten / bot maclari) SQL'den gelen kucuk harfli ad
+    (ev_k / dep_k) anahtar olur; tanimadigimiz kimlikler oldugu gibi kalir."""
+    sonuc = []
+    for r in satirlar or []:
+        x = dict(r)
+        for taraf in ("ev", "dep"):
+            kim = r.get(taraf + "_id")
+            x[taraf + "_id"] = r.get(taraf + "_k") if kim is None else kimlikler.get(kim, kim)
+        sonuc.append(x)
+    return sonuc
+
+
+def takim_maclari(satirlar, takim):
+    """Takimin oynadigi maclar (sira korunur: en yeniden eskiye)."""
+    return [r for r in satirlar if takim in (r.get("ev_id"), r.get("dep_id"))]
+
+
 def _pmf(lam, k_max=10):
     p = [math.exp(-lam)]
     for k in range(1, k_max + 1):

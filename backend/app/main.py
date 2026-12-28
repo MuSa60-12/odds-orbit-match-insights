@@ -451,6 +451,75 @@ def lig_tabani(c, lig_kodu, mac_id):
     return yuzdeler(r)
 
 
+KIMLIK_SQL = """
+with ist as (select x as ad, lower(x) as k from unnest(%s::text[]) as x),
+kim as (
+  select distinct on (lower(t.ad)) lower(t.ad) as k, t.id from (
+    select ev_id as id, ev_ad as ad, tarih from matches
+      where ev_id is not null and lower(ev_ad) in (select k from ist)
+    union all
+    select dep_id, dep_ad, tarih from matches
+      where dep_id is not null and lower(dep_ad) in (select k from ist)
+  ) t order by lower(t.ad), t.tarih desc
+)
+select ist.ad, ist.k, kim.id from ist left join kim on kim.k = ist.k
+"""
+
+GECMIS_SQL = """
+select id, tarih, ev_id, dep_id, ev_ad, dep_ad, lower(ev_ad) as ev_k, lower(dep_ad) as dep_k,
+       skor_ev, skor_dep, iy_ev, iy_dep
+from matches
+where (ev_id = any(%s) or dep_id = any(%s)
+       or (ev_id is null and lower(ev_ad) = any(%s::text[]))
+       or (dep_id is null and lower(dep_ad) = any(%s::text[])))
+  and skor_ev is not null and skor_dep is not null
+  and tarih < least(%s::timestamptz, now() - interval '150 minutes')
+  and tarih > now() - make_interval(years => %s)
+order by tarih desc
+"""
+
+
+def takim_gecmisi(c, maclar_, once=None, yil=5):
+    """maclar_: [(ev_ad, ev_id, dep_ad, dep_id), ...]. Bulten maclarinda kimlik bos
+    oldugu icin takimlar adla eslestirilir. Yalnizca `once` tarihinden onceki
+    bitmis maclar doner. Donus: (satirlar, {takim_adi: anahtar})."""
+    adlar = sorted({a for m in maclar_ for a in (m[0], m[2]) if a})
+    if not adlar:
+        return [], {}
+    bulunan = c.execute(KIMLIK_SQL, [adlar]).fetchall()
+    anahtar = {x["ad"]: x["k"] for x in bulunan}
+    kimlikler = {x["id"]: x["k"] for x in bulunan if x["id"] is not None}
+    for ev_ad, ev_id, dep_ad, dep_id in maclar_:
+        for ad, kim in ((ev_ad, ev_id), (dep_ad, dep_id)):
+            if kim is not None and ad in anahtar:
+                kimlikler[kim] = anahtar[ad]
+    ids, adk = list(kimlikler), list(set(anahtar.values()))
+    rows = c.execute(GECMIS_SQL, [ids, ids, adk, adk, once, yil]).fetchall()
+    return storm2.takim_eslestir(rows, kimlikler), anahtar
+
+
+def form_baglami(satirlar, ev, dep):
+    """Iki takimin son mac formu ve aralarindaki maclar (ev/dep: takim anahtari)."""
+    ev_m, dep_m = storm2.takim_maclari(satirlar, ev), storm2.takim_maclari(satirlar, dep)
+    ikili = storm2.takim_maclari(ev_m, dep)[:storm2.H2H_ADET] if ev != dep else []
+    return {
+        "form_ev_arsiv": storm2.takim_ozeti(ev_m[:storm2.FORM_ADET], ev),
+        "form_dep_arsiv": storm2.takim_ozeti(dep_m[:storm2.FORM_ADET], dep),
+        "h2h_arsiv": storm2.h2h_ozeti(ikili, ev),
+    }, ikili
+
+
+def form_metni(ad, f):
+    if not f:
+        return f"{ad}: arşivde bitmiş maç bulunamadı."
+    return (
+        f"{ad} (son {f['mac_sayisi']} maç): {f['galibiyet']}G {f['beraberlik']}B {f['maglubiyet']}M, "
+        f"gol ort. {tr_sayi(f['atilan_ort'], 2)} atılan / {tr_sayi(f['yenilen_ort'], 2)} yenilen, "
+        f"2,5 üst %{tr_sayi(f['ust25_yuzde'])}, KG var %{tr_sayi(f['kg_var_yuzde'])}; "
+        f"son 5 (yeniden eskiye): {f['son5']}."
+    )
+
+
 def hata_mesaji(e):
     """HTTPError govdesinden kisa hata metni (anahtar/sir icermez)."""
     try:
@@ -631,10 +700,31 @@ def storm_metin(b):
         )
     bol.append("**Geçmiş benzer maçlar**\n" + "\n".join(gecmis))
 
+    # --- Takım formu ve aralarındaki maçlar
+    fe, fd, h2h = b.get("form_ev_arsiv"), b.get("form_dep_arsiv"), b.get("h2h_arsiv")
+    bol.append("**Takım formu**\n" + form_metni(ev, fe) + "\n" + form_metni(dep, fd))
+    if h2h:
+        bol.append(
+            "**Aralarındaki maçlar**\n"
+            f"Son {h2h['mac_sayisi']} maç: {ev} {h2h['ev_galibiyet']} galibiyet, "
+            f"{h2h['beraberlik']} beraberlik, {dep} {h2h['dep_galibiyet']} galibiyet; "
+            f"gol ort. {tr_sayi(h2h['gol_ortalamasi'], 2)}, 2,5 üst %{tr_sayi(h2h['ust25_yuzde'])}, "
+            f"KG var %{tr_sayi(h2h['kg_var_yuzde'])}."
+        )
+    else:
+        bol.append("**Aralarındaki maçlar**\nArşivde karşılaşma bulunamadı.")
+
+    if b.get("pazar_tahmini"):
+        bol.append("**Storm olası sonuçlar**\n" + "\n".join(
+            f"{p['pazar']}: {p['en_muhtemel']} %{tr_sayi(p['olasilik'])}" for p in b["pazar_tahmini"]
+        ))
+
     # --- Dikkat
     n = benzer["mac_sayisi"] if benzer else 0
     dikkat = [f"Örneklem {n} maç, güven {guven_etiketi(n)}." if benzer else "Örneklem yok, güven düşük."]
-    dikkat.append("Kadro, sakatlık ve form bilgisi yok; bu istatistiksel bir özettir, kesin tahmin değildir.")
+    if not fe or not fd:
+        dikkat.append("Form verisi eksik.")
+    dikkat.append("Kadro ve sakatlık bilgisi yok; bu istatistiksel bir özettir, kesin tahmin değildir.")
     bol.append("**Dikkat**\n" + " ".join(dikkat))
     return "\n\n".join(bol)
 
@@ -672,6 +762,12 @@ def analiz(
         ek = c.execute(EK, [mac_id]).fetchone() or {}
         benzer = benzer_istatistik(c, mac_id, guncel)
         taban = lig_tabani(c, r["lig_kodu"], mac_id)
+        gecmis, takim = takim_gecmisi(
+            c, [(r["ev_ad"], ek.get("ev_id"), r["dep_ad"], ek.get("dep_id"))], once=r["tarih"]
+        )
+        form, ikili = form_baglami(
+            [g for g in gecmis if g["id"] != mac_id], takim.get(r["ev_ad"]), takim.get(r["dep_ad"])
+        )
 
     kapanis_var = bool(r["kapanis"])
     hareket = {
@@ -693,7 +789,11 @@ def analiz(
         "ima_edilen_olasilik_yuzde": olasilik(guncel["ms1"], guncel["msx"], guncel["ms2"]),
         "benzer_maclar_arsiv": benzer,
         "lig_tabani_arsiv": taban,
+        **form,
     }
+    # tahmin icin tum cekirdek oranlar kullanilir
+    tahmin = storm2.pazar_tahmini(dict(baglam, guncel_oranlar=guncel))
+    baglam["pazar_tahmini"] = tahmin
     if not kapanis_var:
         baglam["not"] = "Kapanış oranı henüz yok; eldeki oranlar açılış oranlarıdır, oran hareketi hesaplanamaz."
 
@@ -714,7 +814,24 @@ def analiz(
             metin = gemini_metin(baglam)
         ANALIZ_SAYAC["adet"] += 1
     sonuc = {"metin": metin, "model": model_adi, "motor": motor, "onbellek": False,
-             "grafik": {"benzer": benzer, "lig": taban}}
+             "grafik": {
+                 "benzer": benzer,
+                 "lig": taban,
+                 "form": {
+                     "ev_ad": r["ev_ad"], "dep_ad": r["dep_ad"],
+                     "ev": form["form_ev_arsiv"], "dep": form["form_dep_arsiv"],
+                     "h2h": form["h2h_arsiv"],
+                     "h2h_maclar": [
+                         {"tarih": tr(g["tarih"]), "ev": g["ev_ad"], "dep": g["dep_ad"],
+                          "skor": [g["skor_ev"], g["skor_dep"]]}
+                         for g in ikili[:5]
+                     ],
+                 },
+                 "tahmin": [
+                     {"pazar": p["pazar"], "secim": p["en_muhtemel"], "olasilik": p["olasilik"]}
+                     for p in tahmin
+                 ],
+             }}
     ANALIZ_ONBELLEK[anahtar] = sonuc
     while len(ANALIZ_ONBELLEK) > 300:
         ANALIZ_ONBELLEK.popitem(last=False)
@@ -1192,38 +1309,24 @@ def storm_secimler():
                 [[r["id"] for r in maclar_]],
             ).fetchall()
         }
-        takimlar = list({t for x in kimlik.values() for t in (x["ev_id"], x["dep_id"]) if t is not None})
-        # Yalnizca bitmis maclar: form ve H2H icin tek sorgu
-        gecmis = c.execute(
-            "select ev_id, dep_id, skor_ev, skor_dep, iy_ev, iy_dep from matches "
-            "where (ev_id = any(%s) or dep_id = any(%s)) "
-            "and skor_ev is not null and skor_dep is not null "
-            "and tarih < now() - interval '150 minutes' and tarih > now() - interval '3 years' "
-            "order by tarih desc",
-            [takimlar, takimlar],
-        ).fetchall()
-        takim_maclari = {}
-        for g in gecmis:
-            for t in (g["ev_id"], g["dep_id"]):
-                takim_maclari.setdefault(t, []).append(g)
+        def takimlar_(r):
+            x = kimlik.get(r["id"]) or {}
+            return (r["ev_ad"], x.get("ev_id"), r["dep_ad"], x.get("dep_id"))
+
+        # Yalnizca bitmis maclar: tum adaylarin form ve H2H verisi tek seferde
+        gecmis, takim = takim_gecmisi(c, [takimlar_(r) for r in maclar_], yil=3)
 
         for r in maclar_:
             oran = r["kapanis"] or r["acilis"]
-            x = kimlik.get(r["id"])
-            if not oran or not x or any(oran.get(z) is None or oran[z] <= 1 for z in ("ms1", "msx", "ms2")):
+            if not oran or any(oran.get(z) is None or oran[z] <= 1 for z in ("ms1", "msx", "ms2")):
                 continue
-            ev, dep = x["ev_id"], x["dep_id"]
-            ev_maclari = takim_maclari.get(ev, []) if ev is not None else []
-            dep_maclari = takim_maclari.get(dep, []) if dep is not None else []
-            ikili = [g for g in ev_maclari if dep in (g["ev_id"], g["dep_id"])][:storm2.H2H_ADET]
+            form, _ = form_baglami(gecmis, takim.get(r["ev_ad"]), takim.get(r["dep_ad"]))
             baglam = {
                 "mac": {"ev": r["ev_ad"], "deplasman": r["dep_ad"]},
                 "guncel_oranlar": oran,
                 "ima_edilen_olasilik_yuzde": olasilik(oran["ms1"], oran["msx"], oran["ms2"]),
                 "benzer_maclar_arsiv": benzer_istatistik(c, r["id"], oran),
-                "form_ev_arsiv": storm2.takim_ozeti(ev_maclari[:storm2.FORM_ADET], ev),
-                "form_dep_arsiv": storm2.takim_ozeti(dep_maclari[:storm2.FORM_ADET], dep),
-                "h2h_arsiv": storm2.h2h_ozeti(ikili, ev),
+                **form,
             }
             uygun = []
             tahminler = storm2.pazar_tahmini(baglam)
