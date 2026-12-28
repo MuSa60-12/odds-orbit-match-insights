@@ -22,6 +22,8 @@ import { Route as AraclarSlugRouteImport } from './routes/araclar/$slug'
 import { Route as AraclarBenzerOranliMaclarRouteImport } from './routes/araclar/benzer-oranli-maclar'
 import { Route as AraclarDusenOranlarRouteImport } from './routes/araclar/dusen-oranlar'
 import { Route as AraclarFormAnaliziRouteImport } from './routes/araclar/form-analizi'
+import { Route as AraclarKasaYonetimiRouteImport } from './routes/araclar/kasa-yonetimi'
+import { Route as AraclarKuponSimulatoruRouteImport } from './routes/araclar/kupon-simulatoru'
 import { Route as AraclarLigIstatistikleriRouteImport } from './routes/araclar/lig-istatistikleri'
 import { Route as AraclarMacAnalizleriRouteImport } from './routes/araclar/mac-analizleri'
 import { Route as AraclarOranAnaliziYapRouteImport } from './routes/araclar/oran-analizi-yap'
@@ -98,6 +100,16 @@ const AraclarFormAnaliziRoute = AraclarFormAnaliziRouteImport.update({
   path: '/araclar/form-analizi',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AraclarKasaYonetimiRoute = AraclarKasaYonetimiRouteImport.update({
+  id: '/araclar/kasa-yonetimi',
+  path: '/araclar/kasa-yonetimi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AraclarKuponSimulatoruRoute = AraclarKuponSimulatoruRouteImport.update({
+  id: '/araclar/kupon-simulatoru',
+  path: '/araclar/kupon-simulatoru',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AraclarLigIstatistikleriRoute =
   AraclarLigIstatistikleriRouteImport.update({
     id: '/araclar/lig-istatistikleri',
@@ -163,6 +175,8 @@ export interface FileRoutesByFullPath {
   '/araclar/benzer-oranli-maclar': typeof AraclarBenzerOranliMaclarRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
   '/araclar/form-analizi': typeof AraclarFormAnaliziRoute
+  '/araclar/kasa-yonetimi': typeof AraclarKasaYonetimiRoute
+  '/araclar/kupon-simulatoru': typeof AraclarKuponSimulatoruRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/mac-analizleri': typeof AraclarMacAnalizleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
@@ -187,6 +201,8 @@ export interface FileRoutesByTo {
   '/araclar/benzer-oranli-maclar': typeof AraclarBenzerOranliMaclarRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
   '/araclar/form-analizi': typeof AraclarFormAnaliziRoute
+  '/araclar/kasa-yonetimi': typeof AraclarKasaYonetimiRoute
+  '/araclar/kupon-simulatoru': typeof AraclarKuponSimulatoruRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/mac-analizleri': typeof AraclarMacAnalizleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
@@ -212,6 +228,8 @@ export interface FileRoutesById {
   '/araclar/benzer-oranli-maclar': typeof AraclarBenzerOranliMaclarRoute
   '/araclar/dusen-oranlar': typeof AraclarDusenOranlarRoute
   '/araclar/form-analizi': typeof AraclarFormAnaliziRoute
+  '/araclar/kasa-yonetimi': typeof AraclarKasaYonetimiRoute
+  '/araclar/kupon-simulatoru': typeof AraclarKuponSimulatoruRoute
   '/araclar/lig-istatistikleri': typeof AraclarLigIstatistikleriRoute
   '/araclar/mac-analizleri': typeof AraclarMacAnalizleriRoute
   '/araclar/oran-analizi-yap': typeof AraclarOranAnaliziYapRoute
@@ -238,6 +256,8 @@ export interface FileRouteTypes {
     | '/araclar/benzer-oranli-maclar'
     | '/araclar/dusen-oranlar'
     | '/araclar/form-analizi'
+    | '/araclar/kasa-yonetimi'
+    | '/araclar/kupon-simulatoru'
     | '/araclar/lig-istatistikleri'
     | '/araclar/mac-analizleri'
     | '/araclar/oran-analizi-yap'
@@ -262,6 +282,8 @@ export interface FileRouteTypes {
     | '/araclar/benzer-oranli-maclar'
     | '/araclar/dusen-oranlar'
     | '/araclar/form-analizi'
+    | '/araclar/kasa-yonetimi'
+    | '/araclar/kupon-simulatoru'
     | '/araclar/lig-istatistikleri'
     | '/araclar/mac-analizleri'
     | '/araclar/oran-analizi-yap'
@@ -286,6 +308,8 @@ export interface FileRouteTypes {
     | '/araclar/benzer-oranli-maclar'
     | '/araclar/dusen-oranlar'
     | '/araclar/form-analizi'
+    | '/araclar/kasa-yonetimi'
+    | '/araclar/kupon-simulatoru'
     | '/araclar/lig-istatistikleri'
     | '/araclar/mac-analizleri'
     | '/araclar/oran-analizi-yap'
@@ -311,6 +335,8 @@ export interface RootRouteChildren {
   AraclarBenzerOranliMaclarRoute: typeof AraclarBenzerOranliMaclarRoute
   AraclarDusenOranlarRoute: typeof AraclarDusenOranlarRoute
   AraclarFormAnaliziRoute: typeof AraclarFormAnaliziRoute
+  AraclarKasaYonetimiRoute: typeof AraclarKasaYonetimiRoute
+  AraclarKuponSimulatoruRoute: typeof AraclarKuponSimulatoruRoute
   AraclarLigIstatistikleriRoute: typeof AraclarLigIstatistikleriRoute
   AraclarMacAnalizleriRoute: typeof AraclarMacAnalizleriRoute
   AraclarOranAnaliziYapRoute: typeof AraclarOranAnaliziYapRoute
@@ -415,6 +441,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AraclarFormAnaliziRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/araclar/kasa-yonetimi': {
+      id: '/araclar/kasa-yonetimi'
+      path: '/araclar/kasa-yonetimi'
+      fullPath: '/araclar/kasa-yonetimi'
+      preLoaderRoute: typeof AraclarKasaYonetimiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/araclar/kupon-simulatoru': {
+      id: '/araclar/kupon-simulatoru'
+      path: '/araclar/kupon-simulatoru'
+      fullPath: '/araclar/kupon-simulatoru'
+      preLoaderRoute: typeof AraclarKuponSimulatoruRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/araclar/lig-istatistikleri': {
       id: '/araclar/lig-istatistikleri'
       path: '/araclar/lig-istatistikleri'
@@ -495,6 +535,8 @@ const rootRouteChildren: RootRouteChildren = {
   AraclarBenzerOranliMaclarRoute: AraclarBenzerOranliMaclarRoute,
   AraclarDusenOranlarRoute: AraclarDusenOranlarRoute,
   AraclarFormAnaliziRoute: AraclarFormAnaliziRoute,
+  AraclarKasaYonetimiRoute: AraclarKasaYonetimiRoute,
+  AraclarKuponSimulatoruRoute: AraclarKuponSimulatoruRoute,
   AraclarLigIstatistikleriRoute: AraclarLigIstatistikleriRoute,
   AraclarMacAnalizleriRoute: AraclarMacAnalizleriRoute,
   AraclarOranAnaliziYapRoute: AraclarOranAnaliziYapRoute,
