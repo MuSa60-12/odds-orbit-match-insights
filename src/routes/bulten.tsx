@@ -314,6 +314,13 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
           >
             Analiz
           </Button>
+          {open && (
+            <Button asChild variant="outline" className="mt-2 w-full font-bold">
+              <Link to="/simulasyon" search={{ mac: m.id }}>
+                Simülasyon
+              </Link>
+            </Button>
+          )}
           {open && grafik ? (
             <>
               <StormReport grafik={grafik} opening={m.acilis} current={odds} comment={note} />

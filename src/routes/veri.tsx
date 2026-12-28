@@ -289,6 +289,60 @@ function GecmisTesti() {
   );
 }
 
+/** Teşhis: Maçkolik sayfasını sunucudan çekip dosya olarak indirir. */
+function SayfaTesti() {
+  const [url, setUrl] = useState("");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function download() {
+    setBusy(true);
+    setText("İndiriliyor…");
+    try {
+      let key = "";
+      try {
+        key = localStorage.getItem("oranradar.apiKey") ?? "";
+      } catch {
+        /* depolama kapalı */
+      }
+      const res = await fetch(
+        `https://mac-takip-api.onrender.com/tani/sayfa?url=${encodeURIComponent(url.trim())}`,
+        { headers: { "X-Api-Key": key } },
+      );
+      if (!res.ok) throw new Error(`Sunucu hatası (${res.status})`);
+      const body = await res.text();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([body], { type: "text/plain" }));
+      link.download = `mackolik-sayfa-${Date.now()}.txt`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+      setText(body.split("----- SAYFA -----")[0] ?? "İndirildi.");
+    } catch (e) {
+      setText(e instanceof Error ? e.message : "Sunucuya ulaşılamadı.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+      <p className="font-bold">Maçkolik sayfa testi</p>
+      <input
+        type="url"
+        value={url}
+        onChange={(e) => setUrl(e.target.value)}
+        placeholder="Maçkolik sayfa adresini yapıştırın"
+        aria-label="Maçkolik sayfa adresi"
+        className="w-full rounded-md border border-border bg-background px-3 py-2"
+      />
+      <Button onClick={() => void download()} disabled={busy || !url.trim()}>
+        Sayfayı indir
+      </Button>
+      {text && <p className="whitespace-pre-line break-all text-xs">{text}</p>}
+    </div>
+  );
+}
+
 function VeriPage() {
   const [hasKey, setHasKey] = useState(false);
   const [draft, setDraft] = useState("");
@@ -423,6 +477,7 @@ function VeriPage() {
             </ul>
             <TahminKaydi />
             <GecmisTesti />
+            <SayfaTesti />
             <Araclar />
             <Button variant="outline" onClick={() => saveKey("")}>
               Anahtarı bu cihazdan sil
