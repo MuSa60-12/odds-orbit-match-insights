@@ -3,6 +3,17 @@ export type Grafik = {
   lig: Yuzde | null;
   form?: FormBilgisi;
   tahmin?: { pazar: string; secim: string; olasilik: number }[];
+  pazarlar?: Pazar[];
+};
+type Secenek = { ad: string; oran: number; piyasa: number; storm: number | null };
+type Pazar = {
+  ad: string;
+  cizgi: string | null;
+  secim: string;
+  oran: number;
+  piyasa: number;
+  storm: number | null;
+  secenekler: Secenek[];
 };
 type Takim = {
   mac_sayisi: number;
@@ -138,7 +149,78 @@ function FormSection({ form }: { form: FormBilgisi }) {
   );
 }
 
-/** Storm analizinin görsel özeti: tahmin, form, H2H, piyasa/benzer/lig karşılaştırması. */
+const marketName = (p: Pazar) => (p.cizgi ? `${p.ad} (${p.cizgi.replace(".", ",")})` : p.ad);
+
+function AllMarkets({ markets }: { markets: Pazar[] }) {
+  // Çifte şans doğası gereği yüksek çıkar; öne çıkanlara alınmaz.
+  const top = markets
+    .filter((p) => p.oran >= 1.3 && p.ad !== "Çifte Şans")
+    .sort((a, b) => (b.storm ?? b.piyasa) - (a.storm ?? a.piyasa))
+    .slice(0, 5);
+  return (
+    <>
+      {top.length > 0 && (
+        <>
+          <p className="text-sm font-bold">En olası seçimler (oran 1,30 ve üzeri)</p>
+          <ul className="space-y-1 rounded-lg border border-border p-2 text-xs">
+            {top.map((p, i) => (
+              <li key={i} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1">
+                  {marketName(p)}: <b>{p.secim}</b>
+                </span>
+                <span className="tabular-nums text-muted-foreground">{num(p.oran, 2)}</span>
+                <b className="w-10 text-right tabular-nums text-brand">
+                  %{num(p.storm ?? p.piyasa)}
+                </b>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <details>
+        <summary className="cursor-pointer text-sm font-bold text-brand">
+          Tüm pazarlar ({markets.length})
+        </summary>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Piyasa: orandan marjı ayıklanmış olasılık. Storm: form ve arşivle birlikte; “–” olan yerde
+          yalnızca piyasa verisi var.
+        </p>
+        <div className="mt-2 space-y-1">
+          {markets.map((p, i) => (
+            <details key={i} className="rounded-lg border border-border p-2 text-xs">
+              <summary className="cursor-pointer">
+                {marketName(p)}: <b>{p.secim}</b>{" "}
+                <b className="text-brand">%{num(p.storm ?? p.piyasa)}</b>
+              </summary>
+              <table className="mt-2 w-full tabular-nums">
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th className="text-left font-normal">Seçim</th>
+                    <th className="text-right font-normal">Oran</th>
+                    <th className="text-right font-normal">Piyasa</th>
+                    <th className="text-right font-normal">Storm</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {p.secenekler.map((o) => (
+                    <tr key={o.ad} className={o.ad === p.secim ? "font-bold" : ""}>
+                      <td>{o.ad}</td>
+                      <td className="text-right">{num(o.oran, 2)}</td>
+                      <td className="text-right">%{num(o.piyasa)}</td>
+                      <td className="text-right">{o.storm === null ? "–" : `%${num(o.storm)}`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          ))}
+        </div>
+      </details>
+    </>
+  );
+}
+
+/** Analizin görsel özeti: tahmin, form, H2H, piyasa/benzer/lig karşılaştırması. */
 export function StormReport({
   grafik,
   opening,
@@ -186,6 +268,7 @@ export function StormReport({
           </div>
         </>
       ) : null}
+      {grafik.pazarlar?.length ? <AllMarkets markets={grafik.pazarlar} /> : null}
       {grafik.form && <FormSection form={grafik.form} />}
       <p className="text-sm font-bold">Piyasa, benzer maçlar, lig</p>
       <div className="flex flex-wrap gap-3 text-xs">
