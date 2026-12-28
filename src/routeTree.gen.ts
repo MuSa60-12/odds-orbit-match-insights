@@ -16,6 +16,7 @@ import { Route as BultenRouteImport } from './routes/bulten'
 import { Route as IstatistikMaclarRouteImport } from './routes/istatistik-maclar'
 import { Route as OranAnaliziRouteImport } from './routes/oran-analizi'
 import { Route as PerformansRouteImport } from './routes/performans'
+import { Route as SimulasyonRouteImport } from './routes/simulasyon'
 import { Route as TahminlerRouteImport } from './routes/tahminler'
 import { Route as VeriRouteImport } from './routes/veri'
 import { Route as AraclarSlugRouteImport } from './routes/araclar/$slug'
@@ -67,6 +68,11 @@ const OranAnaliziRoute = OranAnaliziRouteImport.update({
 const PerformansRoute = PerformansRouteImport.update({
   id: '/performans',
   path: '/performans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SimulasyonRoute = SimulasyonRouteImport.update({
+  id: '/simulasyon',
+  path: '/simulasyon',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TahminlerRoute = TahminlerRouteImport.update({
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/istatistik-maclar': typeof IstatistikMaclarRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
+  '/simulasyon': typeof SimulasyonRoute
   '/tahminler': typeof TahminlerRoute
   '/veri': typeof VeriRoute
   '/araclar/$slug': typeof AraclarSlugRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/istatistik-maclar': typeof IstatistikMaclarRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
+  '/simulasyon': typeof SimulasyonRoute
   '/tahminler': typeof TahminlerRoute
   '/veri': typeof VeriRoute
   '/araclar/$slug': typeof AraclarSlugRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/istatistik-maclar': typeof IstatistikMaclarRoute
   '/oran-analizi': typeof OranAnaliziRoute
   '/performans': typeof PerformansRoute
+  '/simulasyon': typeof SimulasyonRoute
   '/tahminler': typeof TahminlerRoute
   '/veri': typeof VeriRoute
   '/araclar/$slug': typeof AraclarSlugRoute
@@ -250,6 +259,7 @@ export interface FileRouteTypes {
     | '/istatistik-maclar'
     | '/oran-analizi'
     | '/performans'
+    | '/simulasyon'
     | '/tahminler'
     | '/veri'
     | '/araclar/$slug'
@@ -276,6 +286,7 @@ export interface FileRouteTypes {
     | '/istatistik-maclar'
     | '/oran-analizi'
     | '/performans'
+    | '/simulasyon'
     | '/tahminler'
     | '/veri'
     | '/araclar/$slug'
@@ -302,6 +313,7 @@ export interface FileRouteTypes {
     | '/istatistik-maclar'
     | '/oran-analizi'
     | '/performans'
+    | '/simulasyon'
     | '/tahminler'
     | '/veri'
     | '/araclar/$slug'
@@ -329,6 +341,7 @@ export interface RootRouteChildren {
   IstatistikMaclarRoute: typeof IstatistikMaclarRoute
   OranAnaliziRoute: typeof OranAnaliziRoute
   PerformansRoute: typeof PerformansRoute
+  SimulasyonRoute: typeof SimulasyonRoute
   TahminlerRoute: typeof TahminlerRoute
   VeriRoute: typeof VeriRoute
   AraclarSlugRoute: typeof AraclarSlugRoute
@@ -397,6 +410,13 @@ declare module '@tanstack/react-router' {
       path: '/performans'
       fullPath: '/performans'
       preLoaderRoute: typeof PerformansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/simulasyon': {
+      id: '/simulasyon'
+      path: '/simulasyon'
+      fullPath: '/simulasyon'
+      preLoaderRoute: typeof SimulasyonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tahminler': {
@@ -529,6 +549,7 @@ const rootRouteChildren: RootRouteChildren = {
   IstatistikMaclarRoute: IstatistikMaclarRoute,
   OranAnaliziRoute: OranAnaliziRoute,
   PerformansRoute: PerformansRoute,
+  SimulasyonRoute: SimulasyonRoute,
   TahminlerRoute: TahminlerRoute,
   VeriRoute: VeriRoute,
   AraclarSlugRoute: AraclarSlugRoute,
