@@ -12,6 +12,8 @@ from app.storm2 import (
     h2h_ozeti,
     pazar_tahmini,
     poisson_pazarlari,
+    takim_eslestir,
+    takim_maclari,
     takim_ozeti,
 )
 
@@ -66,6 +68,19 @@ class OzetTest(unittest.TestCase):
     def test_beklenen_goller_az_mac_varsa_yok(self):
         az = takim_ozeti([satir(1, 9, 1, 0)] * 3, 1)
         self.assertIsNone(beklenen_goller(az, az))
+
+
+class EslestirmeTest(unittest.TestCase):
+    def test_kimligi_bos_mac_adla_eslesir(self):
+        rows = [
+            {"ev_id": 7, "dep_id": 8, "ev_k": "a", "dep_k": "b", "skor_ev": 2, "skor_dep": 0},
+            {"ev_id": None, "dep_id": None, "ev_k": "b", "dep_k": "a", "skor_ev": 1, "skor_dep": 1},
+            {"ev_id": 99, "dep_id": 98, "ev_k": "a", "dep_k": "c", "skor_ev": 3, "skor_dep": 3},
+        ]
+        out = takim_eslestir(rows, {7: "a", 8: "b"})
+        self.assertEqual(len(takim_maclari(out, "a")), 2)  # ayni adli baska kimlik karismaz
+        self.assertEqual(takim_ozeti(takim_maclari(out, "a"), "a")["mac_sayisi"], 2)
+        self.assertEqual(h2h_ozeti(takim_maclari(takim_maclari(out, "a"), "b"), "a")["ev_galibiyet"], 1)
 
 
 class PoissonTest(unittest.TestCase):
