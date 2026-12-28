@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Button } from "@/components/ui/button";
 import { StormReport, type Grafik } from "@/components/site/StormReport";
-import { StormMascot } from "@/components/site/StormMascot";
 
 const API = "https://mac-takip-api.onrender.com";
 const KEY = "oranradar.apiKey";
@@ -242,16 +241,18 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
               </Button>
             ))}
           </div>
-          {open && engine === "storm" && (
-            <StormMascot state={text === "İnceleniyor…" ? "analiz" : "hazir"} />
-          )}
-          {open && engine === "storm" && grafik ? (
+          {open && grafik ? (
             <>
+              {engine !== "storm" && (
+                <p className="mt-3 whitespace-pre-line text-sm text-foreground">{text}</p>
+              )}
               <StormReport grafik={grafik} opening={m.acilis} current={odds} />
-              <details className="mt-3 text-sm text-foreground">
-                <summary className="cursor-pointer font-bold text-brand">Yazılı açıklama</summary>
-                <p className="mt-2 whitespace-pre-line">{text}</p>
-              </details>
+              {engine === "storm" && (
+                <details className="mt-3 text-sm text-foreground">
+                  <summary className="cursor-pointer font-bold text-brand">Yazılı açıklama</summary>
+                  <p className="mt-2 whitespace-pre-line">{text}</p>
+                </details>
+              )}
             </>
           ) : (
             open && <p className="mt-3 whitespace-pre-line text-sm text-foreground">{text}</p>
