@@ -19,7 +19,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Qu
 from fastapi.middleware.cors import CORSMiddleware
 from psycopg.rows import dict_row
 
-from app import gecmis_testi, sayfa_testi, simulasyon, storm2, tahmin as tahmin_kaydi
+from app import gecmis_testi, mackolik_ek, sayfa_testi, simulasyon, storm2, tahmin as tahmin_kaydi
 from app.evren import EVREN_SURUM, evren_analiz
 
 TR = ZoneInfo("Europe/Istanbul")
@@ -727,7 +727,7 @@ def storm_metin(b):
     dikkat = [f"Örneklem {n} maç, güven {guven_etiketi(n)}." if benzer else "Örneklem yok, güven düşük."]
     if not fe or not fd:
         dikkat.append("Form verisi eksik.")
-    dikkat.append("Kadro ve sakatlık bilgisi yok; bu istatistiksel bir özettir, kesin tahmin değildir.")
+    dikkat.append("Storm kadro ve sakatlık bilgisini hesaba katmaz; bu istatistiksel bir özettir, kesin tahmin değildir.")
     bol.append("**Dikkat**\n" + " ".join(dikkat))
     return "\n\n".join(bol)
 
@@ -807,6 +807,15 @@ def analiz(
     # tahmin icin tum cekirdek oranlar kullanilir
     tahmin = storm2.pazar_tahmini(dict(baglam, guncel_oranlar=guncel))
     baglam["pazar_tahmini"] = tahmin
+    # eksik oyuncular yalniz EVREN'in yorumuna bilgi olarak gider; Storm hesabina girmez
+    if motor == "evren":
+        ek_veri = eksik_oku(mac_id)
+        if ek_veri.get("bulundu"):
+            baglam["eksik_oyuncular"] = {
+                taraf: [{"ad": o["ad"], "mevki": o["mevki"], "sezon_golu": o["gol"],
+                         "neden": o["neden"]} for o in ek_veri[taraf]]
+                for taraf in ("ev", "dep")
+            }
     pazarlar = storm2.tum_pazarlar(
         guncel, detaylar, tahmin, form["form_ev_arsiv"], form["form_dep_arsiv"]
     )
@@ -1921,3 +1930,48 @@ def tani_sayfa(url: str = Query(..., max_length=500)):
     if not sayfa_testi.izinli_mi(url):
         raise HTTPException(422, "yalnizca mackolik.com adresleri")
     return Response(sayfa_testi.indir(url), media_type="text/plain; charset=utf-8")
+
+
+# --- Mac ek verisi: sakat/cezali, hakem, takim degeri -------------------------
+EK_TABLO = ("create table if not exists mac_ek (mac_id bigint primary key, "
+            "veri jsonb not null, alinma timestamptz not null default now())")
+
+
+def eksik_oku(mac_id):
+    """Onbellekten okur; bayatsa Mackolik'ten yeniler. Hata analizi bozmaz."""
+    try:
+        with db() as c:
+            c.execute(EK_TABLO)
+            r = c.execute(
+                "select e.veri, e.alinma, m.tarih, "
+                "extract(epoch from now() - e.alinma)::int as yas, m.tarih > now() as baslamadi "
+                "from matches m left join mac_ek e on e.mac_id = m.id where m.id = %s", [mac_id]
+            ).fetchone()
+            if not r:
+                return {"bulundu": False, "hata": "mac bulunamadi"}
+            veri = r["veri"]
+            # hata 30 dk, mac oncesi veri 3 saat gecerli; baslamis macta yenilenmez
+            omur = 1800 if veri and veri.get("hata") else 10800
+            if veri is not None and (not r["baslamadi"] or r["yas"] < omur):
+                return dict(veri, alinma=tr(r["alinma"]))
+            if not r["baslamadi"]:
+                return {"bulundu": False}
+        veri = mackolik_ek.getir(mac_id, lambda url: (lambda x: (x[0], x[3]))(sayfa_testi.cek(url)))
+        with db() as c:
+            c.execute(
+                "insert into mac_ek (mac_id, veri) values (%s, %s::jsonb) on conflict (mac_id) "
+                "do update set veri = excluded.veri, alinma = now()", [mac_id, json.dumps(veri)])
+        return dict(veri, alinma=tr(datetime.now(timezone.utc)))
+    except Exception as e:
+        print("eksik oyuncu hatasi:", type(e).__name__, str(e)[:200])
+        return {"bulundu": False, "hata": "veri alinamadi"}
+
+
+@app.get("/mac/{mac_id}/eksikler", dependencies=[Depends(yetki)])
+def mac_eksikleri(mac_id: int):
+    return eksik_oku(mac_id)
+
+
+@app.get("/tani/paket", dependencies=[Depends(yetki)])
+def tani_paket():
+    return Response(sayfa_testi.paket(), media_type="text/plain; charset=utf-8")
