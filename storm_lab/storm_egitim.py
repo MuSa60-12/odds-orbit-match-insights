@@ -14,7 +14,9 @@ K, BASLANGIC, EV_AVANTAJI, PENCERE, MIN_MAC = 30, 1500.0, 100.0, 20, 5
 SQL = """
 select m.tarih, m.lig_kodu, m.ev_ad, m.dep_ad, m.skor_ev, m.skor_dep,
   a.ms1 as a1, a.msx as ax, a.ms2 as a2,
-  coalesce(r.ms1, k.ms1) as k1, coalesce(r.msx, k.msx) as kx, coalesce(r.ms2, k.ms2) as k2
+  coalesce(k.ms1, r.ms1) as k1, coalesce(k.msx, r.msx) as kx, coalesce(k.ms2, r.ms2) as k2,
+  k.ms1 as c1, k.msx as cx, k.ms2 as c2,
+  r.ms1 as r1, r.msx as rx, r.ms2 as r2
 from matches m
 left join odds_snapshots a on a.mac_id = m.id and a.asama = 'acilis'
 left join odds_snapshots k on k.mac_id = m.id and k.asama = 'kapanis'
@@ -22,6 +24,40 @@ left join odds_snapshots r on r.mac_id = m.id and r.asama = 'arsiv'
 where m.skor_ev is not null and m.skor_dep is not null and m.tarih < now() - interval '150 minutes'
 order by m.tarih, m.id
 """
+
+
+DOKUM_SQL = """
+with x as (
+  select m.id,
+    (m.skor_ev is not null and m.skor_dep is not null) as sonuclu,
+    bool_or(o.asama = 'acilis') as acilis,
+    bool_or(o.asama = 'kapanis') as kapanis,
+    bool_or(o.asama = 'arsiv') as arsiv
+  from matches m left join odds_snapshots o on o.mac_id = m.id
+  group by m.id, m.skor_ev, m.skor_dep
+)
+select count(*) as "toplam mac",
+  count(*) filter (where sonuclu) as "sonuclu mac",
+  count(*) filter (where arsiv) as "arsiv orani olan",
+  count(*) filter (where acilis) as "acilis olan",
+  count(*) filter (where kapanis) as "kapanis olan",
+  count(*) filter (where acilis and kapanis) as "acilis + kapanis",
+  count(*) filter (where acilis and kapanis and sonuclu) as "acilis + kapanis + sonuc"
+from x
+"""
+
+
+def dokum():
+    if len(sys.argv) > 1:
+        return
+    import psycopg
+    with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+        c.read_only = True
+        cur = c.execute(DOKUM_SQL)
+        print("VERI DOKUMU")
+        for sutun, deger in zip(cur.description, cur.fetchone()):
+            print(f"  {sutun.name:26s} {deger}")
+    print()
 
 
 def yukle():
@@ -125,7 +161,43 @@ def terfi_sinavi(egitim, sinav):
     print("KARAR:", "GECTI - golge denemeye aday" if gecti else "KALDI - canliya alinmaz")
 
 
+def canli_sinav(ornekler):
+    """Arsivle egitir, kaydedilen gercek acilis + kapanis maclarinda sinar."""
+    canli = [o for o in ornekler if o["acilis"] is not None and olasilik(o["ham"], "c") is not None]
+    if len(canli) < 100:
+        print(f"\nCanli sinav: yetersiz ({len(canli)} mac)")
+        return
+    ilk = min(o["ham"]["tarih"] for o in canli)
+    eg = [dict(o, piyasa=list(np.log(o["kapanis"]))) for o in ornekler
+          if o["ham"]["tarih"] < ilk - timedelta(minutes=150) and o["kapanis"] is not None]
+    sn = [dict(o, piyasa=list(np.log(o["acilis"]))) for o in canli]  # karar aninda yalniz acilis bilinir
+    p = egit(eg, sn, ["piyasa", "elo", "form"])
+    y = [o["y"] for o in sn]
+    kapanis = [olasilik(o["ham"], "c") for o in sn]
+    print(f"\nCANLI SINAV: arsiv egitimi {len(eg)} | acilis+kapanis sinavi {len(sn)} mac")
+    for ad, t in (("Acilis orani", [o["acilis"] for o in sn]), ("Storm (acilista)", p),
+                  ("Kapanis orani", kapanis)):
+        br, i = olc(t, y)
+        print(f"{ad:18s} Brier {br:.4f}  isabet %{i:.1f}")
+    clv, kar = [], []
+    for o, t in zip(sn, p):
+        sec = int(np.argmax(t - o["acilis"]))
+        ek = ("1", "x", "2")[sec]
+        a, k = float(o["ham"]["a" + ek]), float(o["ham"]["c" + ek])
+        clv.append(a / k - 1)
+        kar.append(a - 1 if o["y"] == sec else -1)
+    for ad, v in (("CLV", np.array(clv)), ("Getiri", np.array(kar))):
+        hata = 1.96 * v.std(ddof=1) / np.sqrt(len(v))
+        print(f"{ad}: %{100 * v.mean():+.2f} (+/- {100 * hata:.2f})")
+
+    ortak = [o for o in canli if olasilik(o["ham"], "r") is not None]
+    if ortak:
+        fark = np.mean([np.abs(olasilik(o["ham"], "r") - olasilik(o["ham"], "c")).max() for o in ortak])
+        print(f"Arsiv - kapanis uyumu ({len(ortak)} ortak mac): ortalama olasilik farki {100 * fark:.2f} puan")
+
+
 def main():
+    dokum()
     ornekler = hazirla(yukle())
     if len(ornekler) < 500:
         sys.exit(f"Yetersiz veri: {len(ornekler)} ornek (en az 500)")
@@ -150,25 +222,8 @@ def main():
             b, i = olc(p, yk)
             print(f"{ad:12s} Brier {b:.4f}  isabet %{i:.1f}")
 
-    # CLV: acilista secilen taraf kapanisa dogru kisaldi mi
-    clv, kar = [], []
-    for o, p in zip(sinav, tahminler["Elo + form"]):
-        if o["acilis"] is None or o["ham"]["a1"] is None or o["ham"]["k1"] is None:
-            continue
-        s = int(np.argmax(p - o["acilis"]))
-        ek = ("1", "x", "2")[s]
-        try:
-            a, k = float(o["ham"]["a" + ek]), float(o["ham"]["k" + ek])
-        except (TypeError, ValueError):
-            continue
-        clv.append(a / k - 1)
-        kar.append(a - 1 if o["y"] == s else -1)
-    if clv:
-        print(f"\nAcilis-kapanis ({len(clv)} mac): ortalama CLV %{100 * np.mean(clv):+.2f}, "
-              f"birim basina getiri %{100 * np.mean(kar):+.2f}")
-
-
     terfi_sinavi(egitim, sinav)
+    canli_sinav(ornekler)
 
 
 if __name__ == "__main__":
