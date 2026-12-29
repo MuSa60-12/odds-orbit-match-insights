@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Absences } from "@/components/site/Absences";
 import { PageHeader } from "@/components/site/PageHeader";
 import { pageHead } from "@/data/site";
 import { playMatch, simulate, type Goal, type Scenario } from "@/lib/simulation";
@@ -241,6 +242,7 @@ function Page() {
         {mac && !data && !error && <p className="text-sm text-muted-foreground">Hazırlanıyor…</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
         {data && <Simulator key={mac} data={data} />}
+        {data && mac && <Absences macId={mac} home={data.ev} away={data.dep} />}
         <Button asChild variant="outline">
           <Link to="/bulten">Bültene dön</Link>
         </Button>

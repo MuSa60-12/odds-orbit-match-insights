@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Button } from "@/components/ui/button";
+import { Absences } from "@/components/site/Absences";
 import { StormReport, type Grafik } from "@/components/site/StormReport";
 import { useSlip } from "@/hooks/use-slip";
 import { MARKETS } from "@/lib/bulletin-picks";
@@ -321,6 +322,7 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
               </Link>
             </Button>
           )}
+          {open && <Absences macId={m.id} home={m.ev} away={m.dep} />}
           {open && grafik ? (
             <>
               <StormReport grafik={grafik} opening={m.acilis} current={odds} comment={note} />

@@ -295,7 +295,7 @@ function SayfaTesti() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function download() {
+  async function download(path: string) {
     setBusy(true);
     setText("İndiriliyor…");
     try {
@@ -305,10 +305,9 @@ function SayfaTesti() {
       } catch {
         /* depolama kapalı */
       }
-      const res = await fetch(
-        `https://mac-takip-api.onrender.com/tani/sayfa?url=${encodeURIComponent(url.trim())}`,
-        { headers: { "X-Api-Key": key } },
-      );
+      const res = await fetch(`https://mac-takip-api.onrender.com${path}`, {
+        headers: { "X-Api-Key": key },
+      });
       if (!res.ok) throw new Error(`Sunucu hatası (${res.status})`);
       const body = await res.text();
       const link = document.createElement("a");
@@ -316,7 +315,11 @@ function SayfaTesti() {
       link.download = `mackolik-sayfa-${Date.now()}.txt`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-      setText(body.split("----- SAYFA -----")[0] ?? "İndirildi.");
+      setText(
+        path === "/tani/paket"
+          ? `Veri paketi indirildi (${Math.round(body.length / 1024)} KB).`
+          : (body.split("----- SAYFA -----")[0] ?? "İndirildi."),
+      );
     } catch (e) {
       setText(e instanceof Error ? e.message : "Sunucuya ulaşılamadı.");
     } finally {
@@ -335,9 +338,17 @@ function SayfaTesti() {
         aria-label="Maçkolik sayfa adresi"
         className="w-full rounded-md border border-border bg-background px-3 py-2"
       />
-      <Button onClick={() => void download()} disabled={busy || !url.trim()}>
-        Sayfayı indir
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          onClick={() => void download(`/tani/sayfa?url=${encodeURIComponent(url.trim())}`)}
+          disabled={busy || !url.trim()}
+        >
+          Sayfayı indir
+        </Button>
+        <Button variant="outline" onClick={() => void download("/tani/paket")} disabled={busy}>
+          Veri paketini indir
+        </Button>
+      </div>
       {text && <p className="whitespace-pre-line break-all text-xs">{text}</p>}
     </div>
   );
