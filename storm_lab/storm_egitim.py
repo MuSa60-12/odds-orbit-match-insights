@@ -93,6 +93,38 @@ def egit(egitim, sinav, alanlar):
     return model.predict_proba(X(sinav))
 
 
+def terfi_sinavi(egitim, sinav):
+    """Storm piyasanin ustune bir sey katiyor mu? Ayni maclar, ayni model, tek fark Elo + form."""
+    def hazir(liste):
+        return [dict(o, piyasa=list(np.log(o["kapanis"]))) for o in liste if o["kapanis"] is not None]
+    eg, sn = hazir(egitim), hazir(sinav)
+    if len(eg) < 1000 or len(sn) < 500:
+        print("\nTerfi sinavi: oranli mac yetersiz")
+        return
+    y = np.array([o["y"] for o in sn])
+    adaylar = {"Ham piyasa": np.array([o["kapanis"] for o in sn]),
+               "Piyasa (ayarli)": egit(eg, sn, ["piyasa"]),
+               "Piyasa+Elo+form": egit(eg, sn, ["piyasa", "elo", "form"])}
+    print(f"\nTERFI SINAVI: egitim {len(eg)} | sinav {len(sn)} mac")
+    for ad, p in adaylar.items():
+        b, i = olc(p, y)
+        print(f"{ad:16s} Brier {b:.4f}  isabet %{i:.1f}")
+
+    def mac_hatasi(p):
+        return ((p - np.eye(3)[y]) ** 2).sum(1)
+
+    yeni = mac_hatasi(adaylar["Piyasa+Elo+form"])
+    gecti = True
+    for ad in ("Ham piyasa", "Piyasa (ayarli)"):
+        fark = mac_hatasi(adaylar[ad]) - yeni  # arti: Storm daha iyi
+        hata = 1.96 * fark.std(ddof=1) / np.sqrt(len(fark))
+        yari = len(fark) // 2
+        print(f"{ad} farki: {fark.mean():+.5f} (+/- {hata:.5f}), "
+              f"ilk yari {fark[:yari].mean():+.5f}, son yari {fark[yari:].mean():+.5f}")
+        gecti &= bool(fark.mean() > hata and fark[:yari].mean() > 0 and fark[yari:].mean() > 0)
+    print("KARAR:", "GECTI - golge denemeye aday" if gecti else "KALDI - canliya alinmaz")
+
+
 def main():
     ornekler = hazirla(yukle())
     if len(ornekler) < 500:
@@ -134,6 +166,9 @@ def main():
     if clv:
         print(f"\nAcilis-kapanis ({len(clv)} mac): ortalama CLV %{100 * np.mean(clv):+.2f}, "
               f"birim basina getiri %{100 * np.mean(kar):+.2f}")
+
+
+    terfi_sinavi(egitim, sinav)
 
 
 if __name__ == "__main__":
