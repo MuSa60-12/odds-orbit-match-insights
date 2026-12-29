@@ -11,7 +11,7 @@ import re
 import sys
 import time
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import cloudscraper
@@ -151,6 +151,8 @@ def satirlar(veri):
                 t = datetime.strptime(f"{tarih} {m[6]}", "%d.%m.%Y %H:%M").replace(tzinfo=TR)
                 biten = t <= sinir  # baslamamis macin 0-0'i skor sayilmaz
                 k = {"id": int(m[0]), "tarih": t, "ev_ad": m[1], "dep_ad": m[3],
+                     "ev_id": str(m[2]) if tam(m[2]) else None,
+                     "dep_id": str(m[4]) if tam(m[4]) else None,
                      "skor_ev": tam(m[8]) if biten else None,
                      "skor_dep": tam(m[9]) if biten else None,
                      "lig_kodu": str(m[26])}
@@ -230,10 +232,12 @@ def izinli_ligler():
 
 def maclari_yaz(cur, kay):
     cur.executemany(
-        """insert into matches (id, tarih, ev_ad, dep_ad, skor_ev, skor_dep, lig_kodu)
-           values (%(id)s, %(tarih)s, %(ev_ad)s, %(dep_ad)s, %(skor_ev)s, %(skor_dep)s, %(lig_kodu)s)
+        """insert into matches (id, tarih, ev_ad, dep_ad, ev_id, dep_id, skor_ev, skor_dep, lig_kodu)
+           values (%(id)s, %(tarih)s, %(ev_ad)s, %(dep_ad)s, %(ev_id)s, %(dep_id)s, %(skor_ev)s, %(skor_dep)s, %(lig_kodu)s)
            on conflict (id) do update set tarih = excluded.tarih,
              ev_ad = excluded.ev_ad, dep_ad = excluded.dep_ad,
+             ev_id = coalesce(excluded.ev_id, matches.ev_id),
+             dep_id = coalesce(excluded.dep_id, matches.dep_id),
              skor_ev = coalesce(excluded.skor_ev, matches.skor_ev),
              skor_dep = coalesce(excluded.skor_dep, matches.skor_dep),
              lig_kodu = excluded.lig_kodu, guncelleme = now()""", kay)
@@ -544,6 +548,25 @@ def sonuc():
     print(len(kay), "skorlu mac goruldu, degisenler guncellendi")
 
 
+def kimlik():
+    """Tek seferlik: 14.12.2026'dan beri kaydedilen maclarin takim kimliklerini doldurur."""
+    gun, bugun, kay = date(2026, 12, 14), datetime.now(TR).date(), []
+    while gun <= bugun:
+        try:
+            kay += gun_cek(gun)
+        except Exception as e:
+            print("HATA", gun, e)
+        gun += timedelta(days=1)
+        time.sleep(1)
+    kay = [k for k in tekil(kay) if k["ev_id"] and k["dep_id"]]
+    with baglan() as c, c.cursor() as cur:
+        cur.executemany(
+            "update matches set ev_id = coalesce(ev_id, %(ev_id)s), dep_id = coalesce(dep_id, %(dep_id)s) "
+            "where id = %(id)s and (ev_id is null or dep_id is null)", kay)
+        print(len(kay), "kimlikli mac goruldu,", cur.rowcount, "mac dolduruldu")
+        c.commit()
+
+
 def teshis():
     """Sayfanin gun secimini nasil yaptigini log'a yazar (veritabani kullanmaz)."""
     from urllib.parse import urljoin
@@ -724,7 +747,7 @@ def sayim():
         time.sleep(1)
 
 
-MODLAR = {"guncel": guncel, "acilis": acilis, "kapanis": kapanis, "sonuc": sonuc, "teshis": teshis, "deneme": deneme, "sayim": sayim}
+MODLAR = {"guncel": guncel, "acilis": acilis, "kapanis": kapanis, "sonuc": sonuc, "teshis": teshis, "deneme": deneme, "sayim": sayim, "kimlik": kimlik}
 
 if __name__ == "__main__":
     mod = sys.argv[1] if len(sys.argv) > 1 else "kapanis"
