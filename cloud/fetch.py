@@ -483,8 +483,13 @@ def kapanis(min_dk=1, max_dk=16):
     if hata == len(gunler):
         sys.exit(1)
     hedef = tekil([k for k in kay if k["ms1"] is not None and alt <= k["tarih"] < ust])
+    # lig listesi veritabanindan yalnizca pencerede mac varsa okunur: bos calisma Neon'u uyandirmaz
+    if hedef:
+        izin = izinli_ligler()
+        if izin is not None:
+            hedef = [k for k in hedef if k["lig_kodu"] in izin]
     if not hedef:
-        print("Kapanis penceresinde mac yok (veritabanina baglanilmadi)")
+        print("Kapanis penceresinde izinli mac yok")
         return
     with baglan() as c, c.cursor() as cur:
         maclari_yaz(cur, hedef)
@@ -725,8 +730,10 @@ if __name__ == "__main__":
     mod = sys.argv[1] if len(sys.argv) > 1 else "kapanis"
     if mod not in MODLAR:
         sys.exit("mod: guncel, acilis, kapanis, sonuc, teshis, deneme veya sayim")
-    IZIN = izinli_ligler() if mod not in ("teshis", "deneme", "sayim") else None
-    print("izinli lig:", "filtre yok" if IZIN is None else len(IZIN))
+    # kapanis listeyi kendisi, gerekiyorsa okur
+    if mod not in ("teshis", "deneme", "sayim", "kapanis"):
+        IZIN = izinli_ligler()
+        print("izinli lig:", "filtre yok" if IZIN is None else len(IZIN))
     MODLAR[mod]()
     print("lig filtresiyle atlanan:", ATLANAN)
     for kod, v in sorted(ATLANAN_LIG.items(), key=lambda x: -len(x[1]))[:12]:
