@@ -12,7 +12,7 @@ from sklearn.preprocessing import StandardScaler
 K, BASLANGIC, EV_AVANTAJI, PENCERE, MIN_MAC = 30, 1500.0, 100.0, 20, 5
 
 SQL = """
-select m.tarih, m.lig_kodu, m.ev_ad, m.dep_ad, m.skor_ev, m.skor_dep,
+select m.tarih, m.lig_kodu, m.ev_ad, m.dep_ad, m.ev_id, m.dep_id, m.skor_ev, m.skor_dep,
   a.ms1 as a1, a.msx as ax, a.ms2 as a2,
   coalesce(k.ms1, r.ms1) as k1, coalesce(k.msx, r.msx) as kx, coalesce(k.ms2, r.ms2) as k2,
   k.ms1 as c1, k.msx as cx, k.ms2 as c2,
@@ -86,6 +86,24 @@ def olasilik(r, on):
     return t / t.sum()
 
 
+def takim_anahtari(maclar):
+    """Takimi kimligiyle tanir. Kimliksiz satirda ad tek bir kimlige aitse o kimlik kullanilir."""
+    adlar = defaultdict(set)
+    for r in maclar:
+        for t in ("ev", "dep"):
+            if r.get(t + "_id"):
+                adlar[r[t + "_ad"].strip().lower()].add(str(r[t + "_id"]))
+    bos = 0
+    for r in maclar:
+        for t in ("ev", "dep"):
+            ad, kim = r[t + "_ad"].strip().lower(), r.get(t + "_id")
+            if not kim and len(adlar.get(ad, ())) == 1:
+                kim = next(iter(adlar[ad]))
+            bos += not kim
+            r[t + "_k"] = str(kim) if kim else "ad:" + ad
+    print(f"Takim kimligi: {2 * len(maclar) - bos} kayit kimlikle, {bos} kayit adla taniniyor")
+
+
 def hazirla(maclar):
     """Zaman sirasiyla ozellik cikarir. Bir sonuc, mac bitmeden (150 dk) kullanilmaz."""
     elo = defaultdict(lambda: BASLANGIC)
@@ -104,7 +122,7 @@ def hazirla(maclar):
     for i, r in enumerate(maclar):
         while bekleyen and bekleyen[0][0] <= r["tarih"]:
             isle(*heapq.heappop(bekleyen)[2])
-        ev, dep = r["ev_ad"].strip().lower(), r["dep_ad"].strip().lower()
+        ev, dep = r["ev_k"], r["dep_k"]
         sev, sdep = int(r["skor_ev"]), int(r["skor_dep"])
         if len(son[ev]) >= MIN_MAC and len(son[dep]) >= MIN_MAC:
             form = [v for t in (ev, dep) for v in np.mean(son[t], axis=0)]
@@ -199,9 +217,11 @@ def canli_sinav(ornekler):
 def ad_dokumu(maclar):
     """Acilis+kapanis+sonuc maclarinin kaci canli sinava giremiyor ve neden?
     Takim ada gore tanindigi icin farkli yazim, gecmisi olmayan yeni takim gibi gorunur."""
-    sayac, giren, toplam, eksik = Counter(), 0, 0, Counter()
+    sayac, giren, toplam, eksik, adlar = Counter(), 0, 0, Counter(), {}
     for r in maclar:
-        takimlar = [r["ev_ad"].strip().lower(), r["dep_ad"].strip().lower()]
+        takimlar = [r["ev_k"], r["dep_k"]]
+        adi = {r["ev_k"]: r["ev_ad"].strip().lower(), r["dep_k"]: r["dep_ad"].strip().lower()}
+        adlar.update(adi)
         if olasilik(r, "a") is not None and olasilik(r, "c") is not None:
             toplam += 1
             az = [t for t in takimlar if sayac[t] < MIN_MAC]
@@ -211,16 +231,18 @@ def ad_dokumu(maclar):
     print(f"AD ESLESME DOKUMU: {toplam} acilis+kapanis+sonuc macinin {giren} tanesinde "
           f"iki takimin da en az {MIN_MAC} gecmis maci var")
     print(f"  Gecmisi yetersiz takim sayisi: {len(eksik)}. En sik 30 (benzer yazimli adaylarla):")
-    koklu = [t for t, n in sayac.items() if n >= 20]
-    for ad, n in eksik.most_common(30):
+    koklu = {adlar[t] for t, n in sayac.items() if n >= 20}
+    for anahtar, n in eksik.most_common(30):
+        ad = adlar[anahtar]
         aday = difflib.get_close_matches(ad, [t for t in koklu if t != ad], n=3, cutoff=0.6)
-        print(f"  {ad!r} (toplam {sayac[ad]} mac, {n} kez elendi) -> {aday or 'benzeri yok'}")
+        print(f"  {ad!r} (toplam {sayac[anahtar]} mac, {n} kez elendi) -> {aday or 'benzeri yok'}")
     print()
 
 
 def main():
     dokum()
     maclar = yukle()
+    takim_anahtari(maclar)
     ad_dokumu(maclar)
     ornekler = hazirla(maclar)
     if len(ornekler) < 500:
