@@ -1,7 +1,7 @@
 """Storm laboratuvari: Elo + son 20 mac ile egitim ve sinav. Veritabanina YAZMAZ.
 Kullanim: DATABASE_URL=... python storm_egitim.py   |   python storm_egitim.py veri.csv"""
-import csv, heapq, os, sys
-from collections import defaultdict, deque
+import csv, difflib, heapq, os, sys
+from collections import Counter, defaultdict, deque
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -196,9 +196,33 @@ def canli_sinav(ornekler):
         print(f"Arsiv - kapanis uyumu ({len(ortak)} ortak mac): ortalama olasilik farki {100 * fark:.2f} puan")
 
 
+def ad_dokumu(maclar):
+    """Acilis+kapanis+sonuc maclarinin kaci canli sinava giremiyor ve neden?
+    Takim ada gore tanindigi icin farkli yazim, gecmisi olmayan yeni takim gibi gorunur."""
+    sayac, giren, toplam, eksik = Counter(), 0, 0, Counter()
+    for r in maclar:
+        takimlar = [r["ev_ad"].strip().lower(), r["dep_ad"].strip().lower()]
+        if olasilik(r, "a") is not None and olasilik(r, "c") is not None:
+            toplam += 1
+            az = [t for t in takimlar if sayac[t] < MIN_MAC]
+            giren += not az
+            eksik.update(az)
+        sayac.update(takimlar)
+    print(f"AD ESLESME DOKUMU: {toplam} acilis+kapanis+sonuc macinin {giren} tanesinde "
+          f"iki takimin da en az {MIN_MAC} gecmis maci var")
+    print(f"  Gecmisi yetersiz takim sayisi: {len(eksik)}. En sik 30 (benzer yazimli adaylarla):")
+    koklu = [t for t, n in sayac.items() if n >= 20]
+    for ad, n in eksik.most_common(30):
+        aday = difflib.get_close_matches(ad, [t for t in koklu if t != ad], n=3, cutoff=0.6)
+        print(f"  {ad!r} (toplam {sayac[ad]} mac, {n} kez elendi) -> {aday or 'benzeri yok'}")
+    print()
+
+
 def main():
     dokum()
-    ornekler = hazirla(yukle())
+    maclar = yukle()
+    ad_dokumu(maclar)
+    ornekler = hazirla(maclar)
     if len(ornekler) < 500:
         sys.exit(f"Yetersiz veri: {len(ornekler)} ornek (en az 500)")
     kes = int(len(ornekler) * 0.8)
