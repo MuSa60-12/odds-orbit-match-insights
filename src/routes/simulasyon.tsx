@@ -1,8 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Absences } from "@/components/site/Absences";
+import { AbsencesView } from "@/components/site/Absences";
 import { PageHeader } from "@/components/site/PageHeader";
+import { FormSection, type FormBilgisi } from "@/components/site/StormReport";
+import { useMatchExtra, type MatchExtra } from "@/hooks/use-match-extra";
+import {
+  absenceFactor,
+  anytime,
+  corners,
+  goalShares,
+  scorers,
+  type Scorer,
+} from "@/lib/match-model";
 import { pageHead } from "@/data/site";
 import { playMatch, simulate, type Goal, type Scenario } from "@/lib/simulation";
 import { cn } from "@/lib/utils";
@@ -28,7 +38,13 @@ type Window = {
   ev_mac: number;
   dep_mac: number;
 };
-type Data = { ev: string; dep: string; tarih: string; pencereler: Window[] };
+type Data = {
+  ev: string;
+  dep: string;
+  tarih: string;
+  pencereler: Window[];
+  form?: FormBilgisi;
+};
 
 const num = (n: number, d = 0) => n.toLocaleString("tr-TR", { maximumFractionDigits: d });
 
@@ -95,7 +111,7 @@ function Scene({ data, goals }: { data: Data; goals: Goal[] | null }) {
       <ul className="space-y-1 text-sm">
         {seen.map((g, i) => (
           <li key={i} className={g.side === "ev" ? "text-left" : "text-right"}>
-            {g.minute}' ⚽ {g.side === "ev" ? data.ev : data.dep}
+            {g.minute}' ⚽ {g.player ?? (g.side === "ev" ? data.ev : data.dep)}
           </li>
         ))}
       </ul>
@@ -103,14 +119,133 @@ function Scene({ data, goals }: { data: Data; goals: Goal[] | null }) {
   );
 }
 
-function Simulator({ data }: { data: Data }) {
+function Players({ name, lambda, list }: { name: string; lambda: number; list: Scorer[] }) {
+  return (
+    <div className="min-w-0 rounded-lg border border-border p-2 text-xs">
+      <p className="truncate font-bold">{name}</p>
+      {list.length === 0 && <p className="mt-1 text-muted-foreground">Yeterli gol verisi yok</p>}
+      <ul className="mt-1 space-y-1">
+        {list.slice(0, 5).map((s) => (
+          <li key={s.ad} className="flex justify-between gap-2 border-t border-border pt-1">
+            <span className="min-w-0">
+              {s.ad}
+              <span className="block text-muted-foreground">
+                {s.goals} gol{s.doubtful ? " · şüpheli" : ""}
+              </span>
+            </span>
+            <b className="tabular-nums">%{num(anytime(lambda, s.weight))}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const MINUTES = ["1-15", "16-30", "31-45", "46-60", "61-75", "76-90"];
+
+/** Korner, şut ve gol dakikaları: Maçkolik sezon ortalamaları. */
+function SeasonStats({ data, extra }: { data: Data; extra: MatchExtra }) {
+  const home = extra.istatistik?.ev;
+  const away = extra.istatistik?.dep;
+  if (!home || !away) return null;
+  const corner = corners(home.korner, away.korner);
+  const rows: [string, number, number][] = [
+    ["Korner", home.korner, away.korner],
+    ["Şut", home.sut, away.sut],
+    ["İsabetli şut", home.isabetli_sut, away.isabetli_sut],
+    ["Gol", home.gol, away.gol],
+    ["Topla oynama %", home.topla_oynama, away.topla_oynama],
+  ];
+  const shares = [goalShares(home), goalShares(away)] as const;
+  return (
+    <div className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm">
+      <p className="font-bold">Korner ve şut beklentisi</p>
+      <table className="w-full tabular-nums">
+        <thead className="text-xs text-muted-foreground">
+          <tr>
+            <th className="text-left font-normal">{data.ev}</th>
+            <th className="font-normal">Maç başı</th>
+            <th className="text-right font-normal">{data.dep}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, a, b]) => (
+            <tr key={label} className="border-t border-border">
+              <td className="font-bold">{num(a, 1)}</td>
+              <td className="text-center text-muted-foreground">{label}</td>
+              <td className="text-right font-bold">{num(b, 1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>Toplam korner beklentisi: {num(corner.total, 1)}</p>
+      {corner.over.map((o) => (
+        <Bar key={o.line} label={`${num(o.line, 1)} üstü korner`} value={o.pct} />
+      ))}
+      <p className="pt-2 font-bold">Gol dakikaları</p>
+      <table className="w-full text-center text-xs tabular-nums">
+        <thead className="text-muted-foreground">
+          <tr>
+            <th className="font-normal">Takım</th>
+            {MINUTES.map((m) => (
+              <th key={m} className="font-normal">
+                {m}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {[data.ev, data.dep].map((name, i) => (
+            <tr key={name} className="border-t border-border">
+              <td className="max-w-20 truncate text-left">{name}</td>
+              {shares[i]!.map((s, j) => (
+                <td key={j}>%{num(100 * s)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-xs text-muted-foreground">
+        Takımların sezon ortalamalarıdır ({home.mac} / {away.mac} maç); rakibin etkisi hesaba
+        katılmaz.
+      </p>
+    </div>
+  );
+}
+
+function Simulator({ data, extra }: { data: Data; extra: MatchExtra | null }) {
   const [size, setSize] = useState(
     data.pencereler.find((w) => w.n === 10)?.n ?? data.pencereler[0]!.n,
   );
   const [scenario, setScenario] = useState<Scenario>("normal");
   const [goals, setGoals] = useState<Goal[] | null>(null);
+  const [useAbsences, setUseAbsences] = useState(true);
   const win = data.pencereler.find((w) => w.n === size) ?? data.pencereler[0]!;
-  const result = useMemo(() => simulate(win.ev, win.dep, scenario), [win, scenario]);
+  const model = useMemo(() => {
+    const squad = extra?.kadro;
+    const shares = {
+      ev: goalShares(extra?.istatistik?.ev),
+      dep: goalShares(extra?.istatistik?.dep),
+    };
+    const factor = {
+      ev: absenceFactor(squad?.ev, extra?.ev),
+      dep: absenceFactor(squad?.dep, extra?.dep),
+    };
+    return {
+      shares,
+      factor,
+      players: { ev: scorers(squad?.ev, extra?.ev), dep: scorers(squad?.dep, extra?.dep) },
+    };
+  }, [extra]);
+  const home = win.ev * (useAbsences ? model.factor.ev : 1);
+  const away = win.dep * (useAbsences ? model.factor.dep : 1);
+  const affected = model.factor.ev < 1 || model.factor.dep < 1;
+  const result = useMemo(
+    () => simulate(home, away, scenario, Math.random, 10_000, model.shares),
+    [home, away, scenario, model],
+  );
+  // Ek veri sonradan gelirse sahne sıfırlanır
+  useEffect(() => setGoals(null), [extra]);
 
   const scenarios: [Scenario, string][] = [
     ["normal", "Normal"],
@@ -156,10 +291,31 @@ function Simulator({ data }: { data: Data }) {
         </div>
       </div>
 
+      {affected && (
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={useAbsences}
+            onChange={(e) => {
+              setUseAbsences(e.target.checked);
+              setGoals(null);
+            }}
+            className="mt-1 size-4 accent-[var(--primary)]"
+          />
+          <span>
+            Eksik golcülerin etkisini hesaba kat (beklenen gol: {data.ev} %
+            {num(100 * (model.factor.ev - 1))}, {data.dep} %{num(100 * (model.factor.dep - 1))}).
+            Varsayımdır, ölçülmedi.
+          </span>
+        </label>
+      )}
+
       <Scene data={data} goals={goals} />
       <Button
         className="w-full font-bold"
-        onClick={() => setGoals(playMatch(win.ev, win.dep, scenario))}
+        onClick={() =>
+          setGoals(playMatch(home, away, scenario, Math.random, model.shares, model.players))
+        }
       >
         {goals ? "Yeniden oynat" : "Maçı oynat"}
       </Button>
@@ -176,6 +332,11 @@ function Simulator({ data }: { data: Data }) {
         <Bar label="2,5 Üst" value={result.over25} />
         <Bar label="3,5 Üst" value={result.over35} />
         <Bar label="Karşılıklı gol var" value={result.btts} />
+        <p className="pt-2 text-sm font-bold">İlk yarı</p>
+        <Bar label={`İlk yarı ${data.ev}`} value={result.htHome} />
+        <Bar label="İlk yarı beraberlik" value={result.htDraw} />
+        <Bar label={`İlk yarı ${data.dep}`} value={result.htAway} />
+        <Bar label="İlk yarı 1,5 Üst" value={result.htOver15} />
         <p className="pt-2 text-sm font-bold">En olası skorlar</p>
         <div className="grid grid-cols-5 gap-2 text-center">
           {result.scores.map((s) => (
@@ -187,12 +348,26 @@ function Simulator({ data }: { data: Data }) {
         </div>
       </div>
 
+      {(model.players.ev.length > 0 || model.players.dep.length > 0) && (
+        <div className="space-y-2">
+          <p className="text-sm font-bold">Gol atma ihtimali</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Players name={data.ev} lambda={home} list={model.players.ev} />
+            <Players name={data.dep} lambda={away} list={model.players.dep} />
+          </div>
+        </div>
+      )}
+      {!extra && <p className="text-sm text-muted-foreground">Takım ve oyuncu verisi alınıyor…</p>}
+      {extra && <SeasonStats data={data} extra={extra} />}
+      {data.form && <FormSection form={data.form} />}
+
       <p className="text-xs text-muted-foreground">
-        Beklenen gol: {data.ev} {num(win.ev, 2)} · {data.dep} {num(win.dep, 2)}.{" "}
+        Beklenen gol: {data.ev} {num(home, 2)} · {data.dep} {num(away, 2)}.{" "}
         {win.form
           ? `Oranlar ve form (${win.ev_mac} / ${win.dep_mac} maç) kullanıldı.`
           : "Yeterli form yok; yalnız oranlar kullanıldı."}{" "}
-        Kadro, sakatlık ve oyuncu verisi hesaba katılmaz. Senaryoda ilk gol 20. dakikada sayılır.
+        Aralarındaki maçlar bilgi içindir, hesaba girmez. Gol adları sezon gol paylarından seçilir;
+        ilk 11 bilinmez. Senaryoda ilk gol 20. dakikada sayılır.
       </p>
     </>
   );
@@ -200,6 +375,7 @@ function Simulator({ data }: { data: Data }) {
 
 function Page() {
   const { mac } = Route.useSearch();
+  const extra = useMatchExtra(mac);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
 
@@ -241,8 +417,8 @@ function Page() {
         {!mac && <p className="text-sm">Bültenden bir maç seçip Simülasyon'a basın.</p>}
         {mac && !data && !error && <p className="text-sm text-muted-foreground">Hazırlanıyor…</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
-        {data && <Simulator key={mac} data={data} />}
-        {data && mac && <Absences macId={mac} home={data.ev} away={data.dep} />}
+        {data && <Simulator key={mac} data={data} extra={extra} />}
+        {data && <AbsencesView data={extra} home={data.ev} away={data.dep} />}
         <Button asChild variant="outline">
           <Link to="/bulten">Bültene dön</Link>
         </Button>
