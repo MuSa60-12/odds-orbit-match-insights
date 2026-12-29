@@ -29,7 +29,7 @@ type Takim = {
   kg_var_yuzde: number;
   son5: string;
 };
-type FormBilgisi = {
+export type FormBilgisi = {
   ev_ad: string;
   dep_ad: string;
   ev: Takim | null;
@@ -102,7 +102,7 @@ function TeamForm({ name, data }: { name: string; data: Takim | null }) {
   );
 }
 
-function FormSection({ form }: { form: FormBilgisi }) {
+export function FormSection({ form }: { form: FormBilgisi }) {
   const h = form.h2h;
   return (
     <>

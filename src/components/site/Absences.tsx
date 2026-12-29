@@ -1,23 +1,5 @@
-import { useEffect, useState } from "react";
-
-const API = "https://mac-takip-api.onrender.com";
-const KEY = "oranradar.apiKey";
-
-type Player = {
-  ad: string;
-  mevki: string;
-  no: number | null;
-  gol: number | null;
-  neden: string;
-};
-type Data = {
-  bulundu: boolean;
-  ev?: Player[];
-  dep?: Player[];
-  hakem?: string | null;
-  ev_deger?: string | null;
-  dep_deger?: string | null;
-};
+import { useMatchExtra, type MatchExtra } from "@/hooks/use-match-extra";
+import type { Absent as Player } from "@/lib/match-model";
 
 function Team({ name, value, players }: { name: string; value: string; players: Player[] }) {
   return (
@@ -40,28 +22,10 @@ function Team({ name, value, players }: { name: string; value: string; players: 
   );
 }
 
+type Teams = { home: string; away: string };
+
 /** Sakat ve cezalı oyuncular. Veri yoksa ya da alınamazsa bunu kısaca söyler. */
-export function Absences({ macId, home, away }: { macId: number; home: string; away: string }) {
-  const [data, setData] = useState<Data | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    setData(null);
-    let key = "";
-    try {
-      key = localStorage.getItem(KEY) ?? "";
-    } catch {
-      /* depolama kapalı */
-    }
-    fetch(`${API}/mac/${macId}/eksikler`, { headers: { "X-Api-Key": key } })
-      .then((res) => (res.ok ? (res.json() as Promise<Data>) : { bulundu: false }))
-      .then((body) => active && setData(body))
-      .catch(() => active && setData({ bulundu: false }));
-    return () => {
-      active = false;
-    };
-  }, [macId]);
-
+export function AbsencesView({ data, home, away }: Teams & { data: MatchExtra | null }) {
   return (
     <div className="mt-3 space-y-2 text-foreground">
       <p className="text-sm font-bold">Sakat ve cezalılar</p>
@@ -80,4 +44,8 @@ export function Absences({ macId, home, away }: { macId: number; home: string; a
       )}
     </div>
   );
+}
+
+export function Absences({ macId, ...teams }: Teams & { macId: number }) {
+  return <AbsencesView data={useMatchExtra(macId)} {...teams} />;
 }
