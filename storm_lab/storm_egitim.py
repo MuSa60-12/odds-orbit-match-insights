@@ -239,6 +239,49 @@ def ad_dokumu(maclar):
     print()
 
 
+def lig_sinavi(ornekler):
+    """Elo + form bazi liglerde piyasaya bir sey katiyor mu? Once sec, sonra ayri donemde dogrula."""
+    veri = [dict(o, piyasa=list(np.log(o["kapanis"]))) for o in ornekler if o["kapanis"] is not None]
+    a, b = int(len(veri) * 0.6), int(len(veri) * 0.8)
+    egitim, secme, onay = veri[:a], veri[a:b], veri[b:]
+    if len(egitim) < 1000 or len(secme) < 500:
+        print("\nLig sinavi: veri yetersiz")
+        return
+
+    def farklar(donem):
+        """Lig -> mac basina kazanc (arti: Storm daha iyi); iki piyasa olcusunun zor olanina karsi."""
+        y = np.array([o["y"] for o in donem])
+        hata = lambda p: ((p - np.eye(3)[y]) ** 2).sum(1)
+        yeni = hata(egit(egitim, donem, ["piyasa", "elo", "form"]))
+        eskiler = [hata(egit(egitim, donem, ["piyasa"])), hata(np.array([o["kapanis"] for o in donem]))]
+        ligler = defaultdict(list)
+        for n, o in enumerate(donem):
+            ligler[o["ham"]["lig_kodu"]].append(n)
+        return {lig: [e[idx] - yeni[idx] for e in eskiler] for lig, idx in ligler.items()}
+
+    def ozet(liste):  # en zayif kiyas
+        sonuc = [(f.mean(), 1.96 * f.std(ddof=1) / np.sqrt(len(f))) for f in liste]
+        return min(sonuc, key=lambda x: x[0] - x[1])
+
+    s_, o_ = farklar(secme), farklar(onay)
+    sinanan = {lig: v for lig, v in s_.items() if len(v[0]) >= 200}
+    adaylar = [lig for lig, v in sinanan.items() if ozet(v)[0] > ozet(v)[1]]
+    print(f"\nLIG SINAVI: {len(sinanan)} lig sinandi (secme doneminde en az 200 mac)")
+    print(f"  Sans eseri beklenen aday: en cok ~{0.025 * len(sinanan):.1f} | secmeyi gecen: {len(adaylar)}")
+    onayli = []
+    for lig in sorted(adaylar, key=lambda x: -ozet(sinanan[x])[0]):
+        sf, sh = ozet(sinanan[lig])
+        satir = f"  {lig}: secme {sf:+.4f} (+/- {sh:.4f}, {len(sinanan[lig][0])} mac)"
+        if lig not in o_ or len(o_[lig][0]) < 100:
+            print(satir + " | onay: mac yetersiz")
+            continue
+        of, oh = ozet(o_[lig])
+        gecti = bool(of > oh)
+        onayli += [lig] if gecti else []
+        print(satir + f" | onay {of:+.4f} (+/- {oh:.4f}) {'GECTI' if gecti else 'KALDI'}")
+    print("LIG KARARI:", f"golge denemeye aday: {', '.join(onayli)}" if onayli else "hicbir lig dogrulanmadi")
+
+
 def main():
     dokum()
     maclar = yukle()
@@ -270,6 +313,7 @@ def main():
 
     terfi_sinavi(egitim, sinav)
     canli_sinav(ornekler)
+    lig_sinavi(ornekler)
 
 
 if __name__ == "__main__":
