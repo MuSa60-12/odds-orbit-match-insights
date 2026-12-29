@@ -1,6 +1,8 @@
 """mac-takip API v0.5.5: Neon'daki mac ve oranlari sunar, Storm (ucretsiz) ve Gemini analiz motorlari, bulten cekme tetigi."""
 import http.cookiejar
 import json
+import threading
+import re
 import os
 import secrets
 import time
@@ -810,6 +812,12 @@ def analiz(
     # eksik oyuncular yalniz EVREN'in yorumuna bilgi olarak gider; Storm hesabina girmez
     if motor == "evren":
         ek_veri = eksik_oku(mac_id)
+        ist = ek_veri.get("istatistik") or {}
+        if ist.get("ev") and ist.get("dep"):
+            baglam["takim_sezon_ortalamalari"] = {
+                t: {k: ist[t][k] for k in ("mac", "gol", "sut", "isabetli_sut", "korner")}
+                for t in ("ev", "dep")
+            }
         if ek_veri.get("bulundu"):
             baglam["eksik_oyuncular"] = {
                 taraf: [{"ad": o["ad"], "mevki": o["mevki"], "sezon_golu": o["gol"],
@@ -852,11 +860,14 @@ def analiz(
         yanit = evren_analiz(baglam, storm_metin, saglayicilar={} if sinir_doldu else None)
         grafik["evren"] = {"kararlar": yanit["kararlar"], "gemini": not yanit["fallback"]}
         tahmin_yaz(mac_id, tahmin, yanit["kararlar"], guncel)
+        neden = (yanit["katilimcilar"].get("gemini") or {}).get("hata") or ""
+        neden = re.sub(r"AIza[0-9A-Za-z_-]+", "***", neden)[:120]
         if yanit["fallback"]:  # yedek yanit onbellege ve sayaca yazilmaz
             return {"metin": yanit["storm_metni"], "model": yanit["model"], "motor": motor,
                     "onbellek": False, "grafik": grafik, "yorum": "",
                     "not": ("Günlük Gemini sınırı doldu; analiz yalnızca Storm ile yapıldı."
-                            if sinir_doldu else "Gemini'ye ulaşılamadı; analiz yalnızca Storm ile yapıldı.")}
+                            if sinir_doldu else "Gemini'ye ulaşılamadı; analiz yalnızca Storm ile yapıldı."
+                            + (f" (Neden: {neden})" if neden else ""))}
         ANALIZ_SAYAC["adet"] += 1
         sonuc = {"metin": yanit["storm_metni"], "model": yanit["model"], "motor": motor,
                  "onbellek": False, "grafik": grafik, "yorum": yanit["yorum"], "not": ""}
@@ -1921,7 +1932,19 @@ def mac_simulasyonu(mac_id: int):
     )
     if not liste:
         raise HTTPException(422, "simulasyon icin oran ya da form verisi yok")
-    return {"ev": r["ev_ad"], "dep": r["dep_ad"], "tarih": tr(r["tarih"]), "pencereler": liste}
+    form, ikili = form_baglami(
+        [g for g in gecmis if g["id"] != mac_id], takim.get(r["ev_ad"]), takim.get(r["dep_ad"])
+    )
+    return {"ev": r["ev_ad"], "dep": r["dep_ad"], "tarih": tr(r["tarih"]), "pencereler": liste,
+            "form": {
+                "ev_ad": r["ev_ad"], "dep_ad": r["dep_ad"], "ev": form["form_ev_arsiv"],
+                "dep": form["form_dep_arsiv"], "h2h": form["h2h_arsiv"],
+                "h2h_maclar": [
+                    {"tarih": tr(g["tarih"]), "ev": g["ev_ad"], "dep": g["dep_ad"],
+                     "skor": [g["skor_ev"], g["skor_dep"]]}
+                    for g in ikili[:5]
+                ],
+            }}
 
 
 # --- Teshis: Mackolik sayfasi indirme ----------------------------------------
@@ -1937,7 +1960,15 @@ EK_TABLO = ("create table if not exists mac_ek (mac_id bigint primary key, "
             "veri jsonb not null, alinma timestamptz not null default now())")
 
 
+EK_KILIT = threading.Lock()   # ayni mac icin cift istek Mackolik'e gitmesin
+
+
 def eksik_oku(mac_id):
+    with EK_KILIT:
+        return _eksik_oku(mac_id)
+
+
+def _eksik_oku(mac_id):
     """Onbellekten okur; bayatsa Mackolik'ten yeniler. Hata analizi bozmaz."""
     try:
         with db() as c:
@@ -1952,6 +1983,8 @@ def eksik_oku(mac_id):
             veri = r["veri"]
             # hata 30 dk, mac oncesi veri 3 saat gecerli; baslamis macta yenilenmez
             omur = 1800 if veri and veri.get("hata") else 10800
+            if veri is not None and veri.get("surum") != mackolik_ek.SURUM and r["baslamadi"]:
+                veri = None
             if veri is not None and (not r["baslamadi"] or r["yas"] < omur):
                 return dict(veri, alinma=tr(r["alinma"]))
             if not r["baslamadi"]:

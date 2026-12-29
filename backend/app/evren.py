@@ -30,7 +30,7 @@ MOTOR_ADLARI = {"gemini": "Gemini"}
 
 
 def _gemini_evren(baglam):
-    return gemini_cagir(baglam, sistem=EVREN_SISTEM, json_yanit=True, max_token=2048)
+    return gemini_cagir(baglam, sistem=EVREN_SISTEM, json_yanit=True, max_token=4096, timeout=45.0)
 
 
 def gemini_coz(metin, tahmin):
