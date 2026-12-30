@@ -118,7 +118,45 @@ def sut_hazirligi():
         print("\nSUT ISTATISTIGI sayilamadi:", str(e)[:200])
 
 
-def calistir(ornekler):
+ASAMA2_ESIGI = 5000
+
+
+def ikinci_asama(maclar):
+    """1. asama: arsiv kapanislariyla piyasayi ogren. 2. asama: acilista karar verirken neyi duzeltmeli?
+    Duzeltme temel modelin yerine gecmez; daha yeni maclarda temeli gecemezse kullanilmaz."""
+    canli = se.acilis_kapanis_maclari(maclar)
+    print(f"\nIKINCI ASAMA: acilis+kapanis+sonuc {len(canli)} mac (takim gecmisi aranmaz)")
+    if len(canli) < ASAMA2_ESIGI:
+        print(f"  veri birikiyor: {len(canli)} / {ASAMA2_ESIGI}")
+        return
+    ilk = canli[0]["tarih"]
+    arsiv = []
+    for r in maclar:
+        k = se.olasilik(r, "k")
+        if r["tarih"] < ilk and k is not None:
+            sev, sdep = int(r["skor_ev"]), int(r["skor_dep"])
+            arsiv.append((np.log(k), 0 if sev > sdep else 1 if sev == sdep else 2))
+    temel = LogisticRegression(max_iter=2000).fit([x for x, _ in arsiv], [y for _, y in arsiv])
+    kes = int(len(canli) * 0.7)
+    egitim, sinav = canli[:kes], canli[kes:]
+
+    def temel_tahmin(liste):
+        return temel.predict_proba([np.log(o["a"]) for o in liste])
+
+    # guclu duzenlilestirme: az veriyle temelden uzaklasmasin
+    duzeltme = LogisticRegression(C=0.05, max_iter=2000).fit(
+        np.log(temel_tahmin(egitim)), [o["y"] for o in egitim])
+    y = np.array([o["y"] for o in sinav])
+    hata = lambda p: ((p - np.eye(3)[y]) ** 2).sum(1)
+    once = temel_tahmin(sinav)
+    fark = hata(once) - hata(duzeltme.predict_proba(np.log(once)))
+    sinir = 1.96 * fark.std(ddof=1) / np.sqrt(len(fark))
+    print(f"  {len(sinav)} yeni macta kazanc {fark.mean():+.5f} (+/- {sinir:.5f}) "
+          f"{'GECTI - golge denemeye aday' if fark.mean() > sinir else 'KALDI - temel model kalir'}")
+
+
+def calistir(ornekler, maclar):
+    ikinci_asama(maclar)
     sinyal_sinavi(ornekler)
     guven_karnesi(ornekler)
     sut_hazirligi()

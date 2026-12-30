@@ -30,13 +30,13 @@ order by m.tarih, m.id
 
 DOKUM_SQL = """
 with x as (
-  select m.id,
+  select m.id, m.tarih,
     (m.skor_ev is not null and m.skor_dep is not null) as sonuclu,
     bool_or(o.asama = 'acilis') as acilis,
     bool_or(o.asama = 'kapanis') as kapanis,
     bool_or(o.asama = 'arsiv') as arsiv
   from matches m left join odds_snapshots o on o.mac_id = m.id
-  group by m.id, m.skor_ev, m.skor_dep
+  group by m.id, m.tarih, m.skor_ev, m.skor_dep
 )
 select count(*) as "toplam mac",
   count(*) filter (where sonuclu) as "sonuclu mac",
@@ -44,7 +44,9 @@ select count(*) as "toplam mac",
   count(*) filter (where acilis) as "acilis olan",
   count(*) filter (where kapanis) as "kapanis olan",
   count(*) filter (where acilis and kapanis) as "acilis + kapanis",
-  count(*) filter (where acilis and kapanis and sonuclu) as "acilis + kapanis + sonuc"
+  count(*) filter (where acilis and kapanis and sonuclu) as "acilis + kapanis + sonuc",
+  count(*) filter (where acilis and kapanis and sonuclu and tarih > now() - interval '150 minutes')
+    as "  bunlardan henuz erken"
 from x
 """
 
@@ -407,13 +409,21 @@ def v1_sinavi():
 HAREKET_ESIGI = 5000
 
 
-def hareket_sinavi(ornekler):
-    """Acilistan kapanisa oran hareketi, kapanisin ustune bilgi katiyor mu? Veri birikince kendiliginden calisir."""
+def acilis_kapanis_maclari(maclar):
+    """Acilis + kapanis + sonucu olan TUM maclar; takim gecmisi gerektirmez (yalniz oran kullanilir)."""
     veri = []
-    for o in ornekler:
-        a, k = o["acilis"], olasilik(o["ham"], "c")
-        if a is not None and k is not None:
-            veri.append(dict(o, piyasa=list(np.log(k)), hareket=list(np.log(k) - np.log(a))))
+    for r in maclar:
+        a, k = olasilik(r, "a"), olasilik(r, "c")
+        if a is not None and k is not None and r["skor_ev"] is not None:
+            sev, sdep = int(r["skor_ev"]), int(r["skor_dep"])
+            veri.append(dict(a=a, k=k, tarih=r["tarih"], y=0 if sev > sdep else 1 if sev == sdep else 2))
+    return veri
+
+
+def hareket_sinavi(maclar):
+    """Acilistan kapanisa oran hareketi, kapanisin ustune bilgi katiyor mu? Veri birikince kendiliginden calisir."""
+    veri = [dict(o, piyasa=list(np.log(o["k"])), hareket=list(np.log(o["k"]) - np.log(o["a"])))
+            for o in acilis_kapanis_maclari(maclar)]
     if len(veri) < HAREKET_ESIGI:
         print(f"\nORAN HAREKETI: veri birikiyor, {len(veri)} / {HAREKET_ESIGI} mac")
         return
@@ -461,9 +471,9 @@ def main():
     lig_sinavi(ornekler)
     gol_sinavi(ornekler)
     v1_sinavi()
-    hareket_sinavi(ornekler)
+    hareket_sinavi(maclar)
     import storm_genc
-    storm_genc.calistir(ornekler)
+    storm_genc.calistir(ornekler, maclar)
 
 
 if __name__ == "__main__":
