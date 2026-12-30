@@ -16,7 +16,9 @@ select m.tarih, m.lig_kodu, m.ev_ad, m.dep_ad, m.ev_id, m.dep_id, m.skor_ev, m.s
   a.ms1 as a1, a.msx as ax, a.ms2 as a2,
   coalesce(k.ms1, r.ms1) as k1, coalesce(k.msx, r.msx) as kx, coalesce(k.ms2, r.ms2) as k2,
   k.ms1 as c1, k.msx as cx, k.ms2 as c2,
-  r.ms1 as r1, r.msx as rx, r.ms2 as r2
+  r.ms1 as r1, r.msx as rx, r.ms2 as r2,
+  coalesce(k.au25_ust, r.au25_ust) as au_e, coalesce(k.au25_alt, r.au25_alt) as au_h,
+  coalesce(k.kg_var, r.kg_var) as kg_e, coalesce(k.kg_yok, r.kg_yok) as kg_h
 from matches m
 left join odds_snapshots a on a.mac_id = m.id and a.asama = 'acilis'
 left join odds_snapshots k on k.mac_id = m.id and k.asama = 'kapanis'
@@ -126,8 +128,11 @@ def hazirla(maclar):
         sev, sdep = int(r["skor_ev"]), int(r["skor_dep"])
         if len(son[ev]) >= MIN_MAC and len(son[dep]) >= MIN_MAC:
             form = [v for t in (ev, dep) for v in np.mean(son[t], axis=0)]
+            # son maclarda 2,5 ust ve karsilikli gol oranlari
+            gol = [float(np.mean([f(a, y) for _, a, y in son[t]])) for t in (ev, dep)
+                   for f in (lambda a, y: a + y >= 3, lambda a, y: a > 0 and y > 0)]
             ornekler.append(dict(
-                elo=[(elo[ev] + EV_AVANTAJI - elo[dep]) / 400], form=form,
+                elo=[(elo[ev] + EV_AVANTAJI - elo[dep]) / 400], form=form, gol=gol, sev=sev, sdep=sdep,
                 y=0 if sev > sdep else 1 if sev == sdep else 2,
                 acilis=olasilik(r, "a"), kapanis=olasilik(r, "k"), ham=r))
         heapq.heappush(bekleyen, (r["tarih"] + timedelta(minutes=150), i, (ev, dep, sev, sdep)))
@@ -282,6 +287,135 @@ def lig_sinavi(ornekler):
     print("LIG KARARI:", f"golge denemeye aday: {', '.join(onayli)}" if onayli else "hicbir lig dogrulanmadi")
 
 
+def ikili(r, evet, hayir):
+    """Iki secenekli pazarda buro payi cikarilmis 'evet' olasiligi; oran yoksa None."""
+    try:
+        a, b = float(r[evet]), float(r[hayir])
+    except (TypeError, ValueError, KeyError):
+        return None
+    return (1 / a) / (1 / a + 1 / b) if a > 1 and b > 1 else None
+
+
+def gol_sinavi(ornekler):
+    """2,5 ust ve KG var: gol ortalamalari piyasaya bir sey katiyor mu?"""
+    print("\nGOL PAZARLARI SINAVI")
+    for ad, evet, hayir, oldu in (("2,5 Ust", "au_e", "au_h", lambda o: o["sev"] + o["sdep"] >= 3),
+                                  ("KG Var", "kg_e", "kg_h", lambda o: o["sev"] > 0 and o["sdep"] > 0)):
+        veri = []
+        for o in ornekler:
+            q = ikili(o["ham"], evet, hayir)
+            if q is not None:
+                q = min(max(q, 0.01), 0.99)
+                veri.append(dict(o, q=q, piyasa=[np.log(q / (1 - q))], y2=int(oldu(o))))
+        kes = int(len(veri) * 0.8)
+        egitim, sinav = veri[:kes], veri[kes:]
+        if len(egitim) < 1000 or len(sinav) < 500:
+            print(f"  {ad}: oranli mac yetersiz ({len(veri)})")
+            continue
+        y = np.array([o["y2"] for o in sinav])
+
+        def tahmin(alanlar):
+            X = lambda liste: np.array([sum((list(o[a]) for a in alanlar), []) for o in liste])
+            model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000))
+            return model.fit(X(egitim), [o["y2"] for o in egitim]).predict_proba(X(sinav))[:, 1]
+
+        ham = np.array([o["q"] for o in sinav])
+        ayarli, yeni = tahmin(["piyasa"]), tahmin(["piyasa", "gol", "form", "elo"])
+        print(f"  {ad} ({len(sinav)} mac) Brier: ham piyasa {np.mean((ham - y) ** 2):.5f} | "
+              f"ayarli {np.mean((ayarli - y) ** 2):.5f} | Storm {np.mean((yeni - y) ** 2):.5f}")
+        gecti = True
+        for kiyas in (ham, ayarli):
+            fark = (kiyas - y) ** 2 - (yeni - y) ** 2
+            yari = len(fark) // 2
+            gecti &= bool(fark.mean() > 1.96 * fark.std(ddof=1) / np.sqrt(len(fark))
+                          and fark[:yari].mean() > 0 and fark[yari:].mean() > 0)
+        print(f"  {ad} KARARI: {'GECTI - golge denemeye aday' if gecti else 'KALDI'}")
+
+
+V1_SQL = """
+select t.motor, t.kod, t.secim_no, t.olasilik, m.skor_ev, m.skor_dep, m.iy_ev, m.iy_dep,
+  to_jsonb(a) as acilis, to_jsonb(coalesce(k, r)) as kapanis
+from tahminler t join matches m on m.id = t.mac_id
+left join odds_snapshots a on a.mac_id = m.id and a.asama = 'acilis'
+left join odds_snapshots k on k.mac_id = m.id and k.asama = 'kapanis'
+left join odds_snapshots r on r.mac_id = m.id and r.asama = 'arsiv'
+where m.tarih < now() - interval '150 minutes'
+"""
+
+V1_ORAN = {"ms": ("ms1", "msx", "ms2"), "au15": ("au15_ust", "au15_alt"), "au25": ("au25_ust", "au25_alt"),
+           "au35": ("au35_ust", "au35_alt"), "iyau15": ("iyau15_ust", "iyau15_alt"), "kg": ("kg_var", "kg_yok")}
+
+
+def secim_olasiligi(oranlar, kod, secim_no):
+    """Kayitli oranlardan secilen secenegin piyasa olasiligi."""
+    try:
+        ters = [1 / float(oranlar[k]) for k in V1_ORAN[kod] if float(oranlar[k]) > 1]
+    except (TypeError, ValueError, KeyError):
+        return None
+    return ters[secim_no] / sum(ters) if len(ters) == len(V1_ORAN[kod]) else None
+
+
+def v1_olc(satirlar):
+    """Sitedeki motorlarin mac oncesi kaydettigi tahminler, ayni maclarda piyasaya karsi."""
+    sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend", "app"))
+    from tahmin import tuttu
+    gruplar = defaultdict(list)
+    for r in satirlar:
+        oldu = tuttu(r["kod"], r["secim_no"], r["skor_ev"], r["skor_dep"], r["iy_ev"], r["iy_dep"])
+        a = secim_olasiligi(r["acilis"], r["kod"], r["secim_no"])
+        k = secim_olasiligi(r["kapanis"], r["kod"], r["secim_no"])
+        if oldu is None or a is None or k is None:
+            continue
+        p = float(r["olasilik"])
+        gruplar[r["motor"]].append((p / 100 if p > 1 else p, a, k, float(oldu)))
+    print("\nCANLI MOTORLAR (kayitli tahminler; dusuk Brier iyi)")
+    if not gruplar:
+        print("  degerlendirilebilir tahmin yok")
+    for motor, liste in sorted(gruplar.items()):
+        p, a, k, y = np.array(liste).T
+        fark = (a - y) ** 2 - (p - y) ** 2  # arti: motor acilis piyasasindan iyi
+        hata = 1.96 * fark.std(ddof=1) / np.sqrt(len(fark)) if len(fark) > 1 else float("nan")
+        print(f"  {motor}: {len(y)} tahmin | soyledigi %{100 * p.mean():.1f}, tutan %{100 * y.mean():.1f} | "
+              f"Brier motor {np.mean((p - y) ** 2):.4f}, acilis {np.mean((a - y) ** 2):.4f}, "
+              f"kapanis {np.mean((k - y) ** 2):.4f} | acilisa fark {fark.mean():+.4f} (+/- {hata:.4f})")
+
+
+def v1_sinavi():
+    if len(sys.argv) > 1:
+        return
+    import psycopg
+    from psycopg.rows import dict_row
+    try:
+        with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as c:
+            c.read_only = True
+            v1_olc(c.execute(V1_SQL).fetchall())
+    except psycopg.Error as e:
+        print("\nCANLI MOTORLAR sinavi calismadi:", str(e)[:200])
+
+
+HAREKET_ESIGI = 5000
+
+
+def hareket_sinavi(ornekler):
+    """Acilistan kapanisa oran hareketi, kapanisin ustune bilgi katiyor mu? Veri birikince kendiliginden calisir."""
+    veri = []
+    for o in ornekler:
+        a, k = o["acilis"], olasilik(o["ham"], "c")
+        if a is not None and k is not None:
+            veri.append(dict(o, piyasa=list(np.log(k)), hareket=list(np.log(k) - np.log(a))))
+    if len(veri) < HAREKET_ESIGI:
+        print(f"\nORAN HAREKETI: veri birikiyor, {len(veri)} / {HAREKET_ESIGI} mac")
+        return
+    kes = int(len(veri) * 0.7)
+    egitim, sinav = veri[:kes], veri[kes:]
+    y = np.array([o["y"] for o in sinav])
+    hata = lambda p: ((p - np.eye(3)[y]) ** 2).sum(1)
+    fark = hata(egit(egitim, sinav, ["piyasa"])) - hata(egit(egitim, sinav, ["piyasa", "hareket"]))
+    sinir = 1.96 * fark.std(ddof=1) / np.sqrt(len(fark))
+    print(f"\nORAN HAREKETI ({len(sinav)} sinav maci): kazanc {fark.mean():+.5f} (+/- {sinir:.5f}) "
+          f"{'GECTI' if fark.mean() > sinir else 'KALDI'}")
+
+
 def main():
     dokum()
     maclar = yukle()
@@ -314,6 +448,9 @@ def main():
     terfi_sinavi(egitim, sinav)
     canli_sinav(ornekler)
     lig_sinavi(ornekler)
+    gol_sinavi(ornekler)
+    v1_sinavi()
+    hareket_sinavi(ornekler)
 
 
 if __name__ == "__main__":
