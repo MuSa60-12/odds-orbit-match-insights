@@ -444,14 +444,15 @@ def benzer_istatistik(c, mac_id, oran, once=None):
     return sonuc
 
 
-def lig_tabani(c, lig_kodu, mac_id):
+def lig_tabani(c, lig_kodu, mac_id, once=None):
     if lig_kodu is None:
         return None
     r = c.execute(
         "select " + SONUC_SAYIM + " from matches m "
         "where m.lig_kodu = %s and m.id <> %s "
-        "and m.skor_ev is not null and m.skor_dep is not null",
-        [lig_kodu, mac_id],
+        "and m.skor_ev is not null and m.skor_dep is not null"
+        + (" and m.tarih < %s" if once else ""),  # sizinti olmasin
+        [lig_kodu, mac_id] + ([once] if once else []),
     ).fetchone()
     return yuzdeler(r)
 
@@ -775,8 +776,8 @@ def analiz(
         ek = c.execute(EK, [mac_id]).fetchone() or {}
         d = c.execute("select detay from match_detail where mac_id = %s", [mac_id]).fetchone()
         detaylar = pazar_listesi(c, d["detay"] if d else None)
-        benzer = benzer_istatistik(c, mac_id, guncel)
-        taban = lig_tabani(c, r["lig_kodu"], mac_id)
+        benzer = benzer_istatistik(c, mac_id, guncel, once=r["tarih"])
+        taban = lig_tabani(c, r["lig_kodu"], mac_id, once=r["tarih"])
         gecmis, takim = takim_gecmisi(
             c, [(r["ev_ad"], ek.get("ev_id"), r["dep_ad"], ek.get("dep_id"))], once=r["tarih"]
         )
@@ -1373,7 +1374,7 @@ def storm_secimler():
                 "mac": {"ev": r["ev_ad"], "deplasman": r["dep_ad"]},
                 "guncel_oranlar": oran,
                 "ima_edilen_olasilik_yuzde": olasilik(oran["ms1"], oran["msx"], oran["ms2"]),
-                "benzer_maclar_arsiv": benzer_istatistik(c, r["id"], oran),
+                "benzer_maclar_arsiv": benzer_istatistik(c, r["id"], oran, once=r["tarih"]),
                 **form,
             }
             uygun = []
