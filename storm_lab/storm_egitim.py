@@ -111,8 +111,12 @@ def hazirla(maclar):
     elo = defaultdict(lambda: BASLANGIC)
     son = defaultdict(lambda: deque(maxlen=PENCERE))
     bekleyen, ornekler = [], []
+    son_mac = {}  # takimin son macinin bitis zamani
+    lig_gol = defaultdict(lambda: deque(maxlen=200))
 
-    def isle(ev, dep, sev, sdep):
+    def isle(ev, dep, sev, sdep, lig, bitis):
+        lig_gol[lig].append(sev + sdep)
+        son_mac[ev] = son_mac[dep] = bitis
         beklenen = 1 / (1 + 10 ** (-(elo[ev] + EV_AVANTAJI - elo[dep]) / 400))
         gercek = 1.0 if sev > sdep else 0.5 if sev == sdep else 0.0
         d = K * (gercek - beklenen)
@@ -123,7 +127,8 @@ def hazirla(maclar):
 
     for i, r in enumerate(maclar):
         while bekleyen and bekleyen[0][0] <= r["tarih"]:
-            isle(*heapq.heappop(bekleyen)[2])
+            bitis, _, mac = heapq.heappop(bekleyen)
+            isle(*mac, bitis)
         ev, dep = r["ev_k"], r["dep_k"]
         oynandi = r["skor_ev"] is not None  # golge icin henuz oynanmamis maclar da gelir
         sev, sdep = (int(r["skor_ev"]), int(r["skor_dep"])) if oynandi else (None, None)
@@ -132,12 +137,16 @@ def hazirla(maclar):
             # son maclarda 2,5 ust ve karsilikli gol oranlari
             gol = [float(np.mean([f(a, y) for _, a, y in son[t]])) for t in (ev, dep)
                    for f in (lambda a, y: a + y >= 3, lambda a, y: a > 0 and y > 0)]
+            dinlenme = [min((r["tarih"] - son_mac[t]).days, 30) / 7 for t in (ev, dep)]
+            lg = lig_gol[r.get("lig_kodu")]
             ornekler.append(dict(
+                dinlenme=dinlenme, lig_gol=[float(np.mean(lg)) if len(lg) >= 30 else 2.7],
+                gecmis=min(len(son[ev]), len(son[dep])),
                 elo=[(elo[ev] + EV_AVANTAJI - elo[dep]) / 400], form=form, gol=gol, sev=sev, sdep=sdep,
                 y=None if not oynandi else 0 if sev > sdep else 1 if sev == sdep else 2,
                 acilis=olasilik(r, "a"), kapanis=olasilik(r, "k"), ham=r))
         if oynandi:
-            heapq.heappush(bekleyen, (r["tarih"] + timedelta(minutes=150), i, (ev, dep, sev, sdep)))
+            heapq.heappush(bekleyen, (r["tarih"] + timedelta(minutes=150), i, (ev, dep, sev, sdep, r.get("lig_kodu"))))
     return ornekler
 
 
@@ -453,6 +462,8 @@ def main():
     gol_sinavi(ornekler)
     v1_sinavi()
     hareket_sinavi(ornekler)
+    import storm_genc
+    storm_genc.calistir(ornekler)
 
 
 if __name__ == "__main__":
