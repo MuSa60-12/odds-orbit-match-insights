@@ -125,7 +125,8 @@ def hazirla(maclar):
         while bekleyen and bekleyen[0][0] <= r["tarih"]:
             isle(*heapq.heappop(bekleyen)[2])
         ev, dep = r["ev_k"], r["dep_k"]
-        sev, sdep = int(r["skor_ev"]), int(r["skor_dep"])
+        oynandi = r["skor_ev"] is not None  # golge icin henuz oynanmamis maclar da gelir
+        sev, sdep = (int(r["skor_ev"]), int(r["skor_dep"])) if oynandi else (None, None)
         if len(son[ev]) >= MIN_MAC and len(son[dep]) >= MIN_MAC:
             form = [v for t in (ev, dep) for v in np.mean(son[t], axis=0)]
             # son maclarda 2,5 ust ve karsilikli gol oranlari
@@ -133,9 +134,10 @@ def hazirla(maclar):
                    for f in (lambda a, y: a + y >= 3, lambda a, y: a > 0 and y > 0)]
             ornekler.append(dict(
                 elo=[(elo[ev] + EV_AVANTAJI - elo[dep]) / 400], form=form, gol=gol, sev=sev, sdep=sdep,
-                y=0 if sev > sdep else 1 if sev == sdep else 2,
+                y=None if not oynandi else 0 if sev > sdep else 1 if sev == sdep else 2,
                 acilis=olasilik(r, "a"), kapanis=olasilik(r, "k"), ham=r))
-        heapq.heappush(bekleyen, (r["tarih"] + timedelta(minutes=150), i, (ev, dep, sev, sdep)))
+        if oynandi:
+            heapq.heappush(bekleyen, (r["tarih"] + timedelta(minutes=150), i, (ev, dep, sev, sdep)))
     return ornekler
 
 
