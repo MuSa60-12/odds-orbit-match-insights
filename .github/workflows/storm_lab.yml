@@ -1,5 +1,8 @@
 name: storm-lab
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1,4"   # pazartesi ve persembe 10:00 (TR)
 jobs:
   egit:
     runs-on: ubuntu-latest
