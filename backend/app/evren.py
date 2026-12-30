@@ -11,10 +11,11 @@ except ImportError:
     from saglayicilar import SaglayiciYaniti, gemini_cagir
     from sizinti import sizinti_kontrol
 
-EVREN_SURUM = "EVREN v2"
-# Ortak karardaki paylar. Henuz olculmus basariya gore ayarlanmadi.
-AGIRLIK_STORM = 0.7
-AGIRLIK_GEMINI = 0.3
+EVREN_SURUM = "EVREN v3"
+# Ortak karardaki paylar. 117 kayitli tahminde Gemini %59,9 dedi, %50,4 tuttu;
+# bu yuzden olasiliga karismaz, yalnizca yorum yazar. Karnesi ayrica tutulmaya devam eder.
+AGIRLIK_STORM = 1.0
+AGIRLIK_GEMINI = 0.0
 
 EVREN_SISTEM = (
     "Sen futbol maçlarını istatistiksel olarak değerlendiren bir analistsin. "
@@ -171,7 +172,7 @@ def evren_analiz(
     katilan_adlar = ["Storm"] + [MOTOR_ADLARI.get(ad, ad) for ad in aktif]
     bolumler: List[str] = [
         "**EVREN Sentezi**\n"
-        + f"Katılan motorlar: {', '.join(katilan_adlar)}."
+        + f"Katılan motorlar: {', '.join(katilan_adlar)}. Olasılıklar Storm'dan; Gemini yalnızca yorum ekler."
         + (f" Yedeklenen (erişilemeyen): {', '.join(MOTOR_ADLARI.get(ad, ad) for ad in yedek_kalan)}." if yedek_kalan else "")
     ]
     for ad in aktif:

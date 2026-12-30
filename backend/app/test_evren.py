@@ -135,12 +135,12 @@ class KararTest(unittest.TestCase):
     TAHMIN = [{"kod": "au25", "pazar": "2,5 Alt/Üst",
                "secenekler": [{"ad": "Üst", "olasilik": 55.0}, {"ad": "Alt", "olasilik": 45.0}]}]
 
-    def test_gemini_ortak_karari_degistirebilir(self):
+    def test_gemini_ortak_karari_degistirmez(self):
         yorum, olas = gemini_coz('{"yorum": "Az gol.", "olasiliklar": {"au25": [20, 80]}}', self.TAHMIN)
         k = ortak_karar(self.TAHMIN, olas)[0]
         self.assertEqual(yorum, "Az gol.")
-        self.assertEqual((k["storm"]["secim"], k["gemini"]["secim"], k["secim"]), ("Üst", "Alt", "Alt"))
-        self.assertEqual(k["olasilik"], 55.5)
+        self.assertEqual((k["storm"]["secim"], k["gemini"]["secim"], k["secim"]), ("Üst", "Alt", "Üst"))
+        self.assertEqual(k["olasilik"], 55.0)
 
     def test_bozuk_yanit_storm_ile_kalir(self):
         self.assertEqual(gemini_coz('{"yorum": "yarim', self.TAHMIN), ("", {}))
@@ -157,7 +157,7 @@ class EvrenTest(unittest.TestCase):
 
         self.assertEqual(sonuc["motor"], "evren")
         self.assertTrue(sonuc["fallback"])
-        self.assertEqual(sonuc["model"], "EVREN v2 (storm fallback)")
+        self.assertEqual(sonuc["model"], "EVREN v3 (storm fallback)")
         self.assertIn("Storm istatistik özeti", sonuc["metin"])
         self.assertEqual(sonuc["sizinti"]["durum"], "temizlendi")
         self.assertIn("skor", sonuc["sizinti"]["temizlenen_alanlar"])
@@ -176,7 +176,7 @@ class EvrenTest(unittest.TestCase):
         sonuc = evren_analiz(ham, sahte_storm, saglayicilar={"gemini": ok_gemini})
 
         self.assertFalse(sonuc["fallback"])
-        self.assertEqual(sonuc["model"], "EVREN v2 (storm+gemini)")
+        self.assertEqual(sonuc["model"], "EVREN v3 (storm+gemini)")
         self.assertIn("Gemini yorumu.", sonuc["metin"])
         self.assertIn("Storm istatistik özeti", sonuc["metin"])
         for g in gorulen_girdiler:
@@ -198,7 +198,7 @@ class EvrenTest(unittest.TestCase):
             saglayicilar={"gemini": ok_gemini, "ek_motor": fail_ek, "patlayan": patlayan},
         )
         self.assertFalse(sonuc["fallback"])
-        self.assertEqual(sonuc["model"], "EVREN v2 (storm+gemini)")
+        self.assertEqual(sonuc["model"], "EVREN v3 (storm+gemini)")
         self.assertIn("Yedeklenen (erişilemeyen): ek_motor, patlayan", sonuc["metin"])
         self.assertFalse(sonuc["katilimcilar"]["patlayan"]["basarili"])
         self.assertTrue(ham["mac"]["ev"])
