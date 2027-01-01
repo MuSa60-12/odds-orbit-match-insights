@@ -86,7 +86,7 @@ function Page() {
         ) : (
           <>
             <p className="mb-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-              Bu araç henüz hazır değil. Güncel oran hareketleri:
+              Yakında. Şimdilik güncel oran hareketleri:
             </p>
             <OddsMovers />
           </>
