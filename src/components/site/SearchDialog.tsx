@@ -10,7 +10,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { categories, tools } from "@/data/site";
+import { categories, SOON, tools } from "@/data/site";
 
 export function SearchDialog() {
   const [open, setOpen] = useState(false);
@@ -51,6 +51,7 @@ export function SearchDialog() {
               >
                 <t.icon />
                 <span className="flex-1">{t.title}</span>
+                {SOON.has(t.slug) && <span className="text-xs text-muted-foreground">Yakında</span>}
               </CommandItem>
             ))}
           </CommandGroup>

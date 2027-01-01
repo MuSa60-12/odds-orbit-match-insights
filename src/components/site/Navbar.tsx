@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDown, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { categories, toolsOf, type CategorySlug } from "@/data/site";
+import { categories, SOON, toolsOf, type CategorySlug } from "@/data/site";
 import { cn } from "@/lib/utils";
 import { AnalysisTable } from "./AnalysisTable";
 import { Logo } from "./Logo";
@@ -118,6 +118,11 @@ export function Navbar() {
                   <span className="min-w-0">
                     <span className="flex items-center gap-2">
                       <span className="truncate text-sm font-bold">{t.title}</span>
+                      {SOON.has(t.slug) && (
+                        <span className="shrink-0 rounded-full border border-border px-1.5 text-[10px] font-bold text-muted-foreground">
+                          Yakında
+                        </span>
+                      )}
                     </span>
                     <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
                       {t.description}
