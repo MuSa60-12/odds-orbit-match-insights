@@ -103,6 +103,16 @@ export const tools: Tool[] = [
 
 ];
 
+/** Henüz yapılmamış araçlar: menü, kart ve aramada "Yakında" etiketi alır. */
+export const SOON: ReadonlySet<string> = new Set([
+  "degerli-oran-bulucu",
+  "surpriz-radari",
+  "futbol-analizi",
+  "basketbol-analizi",
+  "canli-skorlar",
+  "gunun-tahminleri",
+]);
+
 export const featuredTools = tools.filter((t) => t.featured);
 
 export function getTool(slug: string): Tool | undefined {
