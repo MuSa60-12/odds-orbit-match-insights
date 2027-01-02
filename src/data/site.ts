@@ -96,9 +96,7 @@ export const tools: Tool[] = [
   { slug: "takim-karsilastirma", title: "Takım Karşılaştırma", description: "İki takımı aralarındaki maçlar ve istatistiklerle yan yana görün.", category: "istatistik-maclar", icon: Users },
   { slug: "form-analizi", title: "Form Analizi", description: "Takımların son maçlardaki iç saha ve deplasman formu.", category: "istatistik-maclar", icon: BarChart3, featured: true },
 
-  { slug: "gunun-tahminleri", title: "Günün Tahminleri", description: "Bugünün maçları için veriye dayalı öne çıkan seçimler.", category: "tahminler", icon: CalendarDays },
-  { slug: "model-tahminleri", title: "Model Tahminleri", description: "İstatistik modelinin olasılık hesaplarıyla detaylı tahminler.", category: "tahminler", icon: Brain, featured: true },
-  { slug: "tahmin-performansi", title: "Performans", description: "Sistemlerin başarı oranları ve son tahmin sonuçları.", category: "tahminler", icon: Activity },
+  { slug: "model-tahminleri", title: "Yapay Zeka · Storm", description: "İstatistik modelinin olasılık hesaplarıyla detaylı tahminler.", category: "tahminler", icon: Brain, featured: true },
 
 
 ];
@@ -110,7 +108,6 @@ export const SOON: ReadonlySet<string> = new Set([
   "futbol-analizi",
   "basketbol-analizi",
   "canli-skorlar",
-  "gunun-tahminleri",
 ]);
 
 export const featuredTools = tools.filter((t) => t.featured);
