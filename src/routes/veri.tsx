@@ -486,10 +486,17 @@ function VeriPage() {
                 </li>
               ))}
             </ul>
-            <TahminKaydi />
-            <GecmisTesti />
-            <SayfaTesti />
-            <Araclar />
+            <details className="rounded-2xl bg-card p-3">
+              <summary className="cursor-pointer text-sm font-bold text-brand">
+                Gelişmiş araçlar ve testler
+              </summary>
+              <div className="mt-3 space-y-3">
+                <TahminKaydi />
+                <GecmisTesti />
+                <SayfaTesti />
+                <Araclar />
+              </div>
+            </details>
             <Button variant="outline" onClick={() => saveKey("")}>
               Anahtarı bu cihazdan sil
             </Button>

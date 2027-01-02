@@ -3,6 +3,7 @@ import { useEffect, useState, Fragment } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Button } from "@/components/ui/button";
 import { matchStatus, STATUS_TABS, type MatchStatus } from "@/lib/match-status";
+import { PICKS_CACHE } from "@/components/site/StormPicks";
 import { Absences } from "@/components/site/Absences";
 import { StormReport, type Grafik } from "@/components/site/StormReport";
 import { useSlip } from "@/hooks/use-slip";
@@ -346,12 +347,25 @@ function MatchCard({ match: m }: { match: Match }) {
   }
 
   const shares = outcomeShares(odds);
+  const [tag, setTag] = useState("");
+  useEffect(() => {
+    try {
+      const tags = JSON.parse(sessionStorage.getItem(PICKS_CACHE) ?? "{}") as Record<
+        string,
+        string
+      >;
+      setTag(tags[String(m.id)] ?? "");
+    } catch {
+      /* depolama kapalı */
+    }
+  }, [m.id]);
 
   return (
     <li className="rounded-2xl bg-card p-3">
       <p className="flex items-center justify-between text-xs text-muted-foreground">
         <span>{time(m.tarih)}</span>
         {state === "devam" && <span className="font-bold text-brand">Başladı</span>}
+        {open_ && tag && <span className="font-bold text-brand">STORM · {tag}</span>}
       </p>
       {[m.ev, m.dep].map((team, i) => (
         <p key={i} className="mt-1 flex justify-between gap-2 font-bold text-foreground">
