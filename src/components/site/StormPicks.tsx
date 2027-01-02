@@ -37,6 +37,8 @@ const when = (t: string | null) =>
       })
     : "";
 
+export const PICKS_CACHE = "oranradar.stormPicks";
+
 export function StormPicks() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
@@ -88,6 +90,18 @@ export function StormPicks() {
     setDraft("");
     void load();
   }
+
+  useEffect(() => {
+    if (!data) return;
+    try {
+      const tags = Object.fromEntries(
+        data.secimler.map((p) => [p.id, `${p.pazar}: ${p.secim} %${Math.round(p.olasilik)}`]),
+      );
+      sessionStorage.setItem(PICKS_CACHE, JSON.stringify(tags));
+    } catch {
+      /* depolama kapalı */
+    }
+  }, [data]);
 
   return (
     <div className="space-y-4">

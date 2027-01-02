@@ -46,7 +46,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t py-5 text-center text-xs text-muted-foreground">
-        © 2026 {BRAND}. Tüm hakları saklıdır.
+        © {new Date().getFullYear()} {BRAND}. Tüm hakları saklıdır.
       </div>
     </footer>
   );
