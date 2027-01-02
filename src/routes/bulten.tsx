@@ -227,8 +227,15 @@ function BultenPage() {
         )}
 
         <ul className="space-y-3">
-          {list.slice(0, shown).map((m) => (
-            <MatchCard key={m.id} match={m} league={league(m)} />
+          {list.slice(0, shown).map((m, i, rows) => (
+            <Fragment key={m.id}>
+              {(i === 0 || league(rows[i - 1]!) !== league(m)) && (
+                <li className="pt-1 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                  {league(m)}
+                </li>
+              )}
+              <MatchCard match={m} />
+            </Fragment>
           ))}
         </ul>
         {list.length > shown && (
@@ -261,7 +268,17 @@ function BultenPage() {
   );
 }
 
-function MatchCard({ match: m, league }: { match: Match; league: string }) {
+/** Bahis payı çıkarılmış 1-X-2 olasılıkları; oran eksikse null. */
+function outcomeShares(odds: Match["kapanis"]): number[] | null {
+  const inverse = ["ms1", "msx", "ms2"].map((k) => 1 / Number(odd(odds, k).replace(",", ".")));
+  if (!inverse.every((v) => Number.isFinite(v) && v > 0 && v < 1)) return null;
+  const total = inverse.reduce((a, b) => a + b, 0);
+  return inverse.map((v) => Math.round((100 * v) / total));
+}
+
+const SHARE_COLORS = ["bg-primary", "bg-muted-foreground/50", "bg-blue-500"];
+
+function MatchCard({ match: m }: { match: Match }) {
   const odds = m.kapanis ?? m.acilis;
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
@@ -277,6 +294,9 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
   const oddButton = (label: string, k: string) => {
     const value = odd(odds, k);
     const active = chosen === k;
+    const first = Number(odd(m.acilis, k).replace(",", "."));
+    const last = Number(value.replace(",", "."));
+    const move = m.kapanis && first > 0 && last > 0 ? Math.sign(last - first) : 0;
     return (
       <button
         key={k}
@@ -286,13 +306,21 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
         aria-label={`${m.ev} – ${m.dep} ${label} oranını kupona ekle`}
         onClick={() => pick(m, k)}
         className={cn(
-          "rounded-md border py-px text-center leading-tight",
-          active ? "border-primary bg-primary text-primary-foreground" : "border-border",
+          "rounded-lg py-1 text-center leading-tight",
+          active ? "bg-primary text-primary-foreground" : "bg-secondary",
         )}
       >
         <span className={cn("block text-[10px]", !active && "text-muted-foreground")}>{label}</span>
         <span className={cn("block text-[13px] font-bold", !active && "text-foreground")}>
           {value}
+          {move !== 0 && (
+            <span
+              aria-label={move < 0 ? "oran düştü" : "oran yükseldi"}
+              className={cn("ml-0.5 text-[9px]", move < 0 ? "text-red-500" : "text-green-500")}
+            >
+              {move < 0 ? "▼" : "▲"}
+            </span>
+          )}
         </span>
       </button>
     );
@@ -317,19 +345,31 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
     }
   }
 
+  const shares = outcomeShares(odds);
+
   return (
-    <li className="rounded-xl border border-border bg-card p-3">
-      <p className="text-xs text-muted-foreground">
-        {time(m.tarih)} · {league}
-        {state === "devam" && (
-          <span className="ml-2 rounded-full border border-primary px-2 font-bold text-brand">
-            Başladı
-          </span>
-        )}
+    <li className="rounded-2xl bg-card p-3">
+      <p className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>{time(m.tarih)}</span>
+        {state === "devam" && <span className="font-bold text-brand">Başladı</span>}
       </p>
-      <p className="mt-1 font-bold text-foreground">
-        {m.ev} {m.skor ? `${m.skor[0]}-${m.skor[1]}` : "–"} {m.dep}
-      </p>
+      {[m.ev, m.dep].map((team, i) => (
+        <p key={i} className="mt-1 flex justify-between gap-2 font-bold text-foreground">
+          <span>{team}</span>
+          {m.skor && <span>{m.skor[i]}</span>}
+        </p>
+      ))}
+      {shares && (
+        <div
+          role="img"
+          aria-label={`Piyasa olasılığı: 1 %${shares[0]}, X %${shares[1]}, 2 %${shares[2]}`}
+          className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full"
+        >
+          {shares.map((share, i) => (
+            <span key={i} className={SHARE_COLORS[i]} style={{ width: `${share}%` }} />
+          ))}
+        </div>
+      )}
       {odds ? (
         <>
           <p className="mt-2 text-xs text-muted-foreground">
