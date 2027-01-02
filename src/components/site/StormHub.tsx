@@ -22,7 +22,12 @@ type Row = {
   secim: string;
   durum: "kazandi" | "kaybetti" | "bekliyor";
 };
-type Engine = Count & { pazarlar: (Count & { pazar: string })[]; liste: Row[] };
+type Engine = Count & {
+  pazarlar: (Count & { pazar: string })[];
+  liste: Row[];
+  seviyeler?: (Count & { ad: string })[];
+  dun?: Count;
+};
 type Score = { motorlar: Record<string, Engine> };
 
 const ENGINES = [
@@ -97,6 +102,34 @@ function useScore(days: number) {
     };
   }, [days, retry]);
   return { data, error, reload: () => setRetry((n) => n + 1) };
+}
+
+/** Storm seçimleri: dünün özeti ve güven seviyesine göre sonuçlar. */
+function Levels({ data }: { data: Engine }) {
+  const rows = [
+    ...(data.dun ? [["Dünün karnesi", data.dun] as const] : []),
+    ...(data.seviyeler ?? []).map(
+      (s) => [s.ad === "Güçlü" ? "Güçlü (%70+)" : "Orta (%60–69)", s] as const,
+    ),
+  ];
+  return (
+    <ul className="space-y-2">
+      {rows.map(([name, c]) => (
+        <li key={name} className="rounded-2xl bg-card p-3">
+          <p className="flex justify-between font-bold text-foreground">
+            <span>{name}</span>
+            <span className="text-brand">{c.yuzde === null ? "–" : `%${num(c.yuzde)}`}</span>
+          </p>
+          <p className="flex justify-between text-xs text-muted-foreground">
+            <span>
+              {c.kazandi} kazandı · {c.kaybetti} kaybetti
+            </span>
+            <span className={tone(c)}>{units(c)}</span>
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function EngineRow({ name, data }: { name: string; data: Engine }) {
@@ -239,6 +272,7 @@ function ScorePanel({ tab }: { tab: "Karne" | "Lider" }) {
               ))}
             </dl>
           )}
+          {data.motorlar["secim"] && <Levels data={data.motorlar["secim"]} />}
           <ul className="space-y-2">
             {ENGINES.map(([key, name]) => {
               const engine = data.motorlar[key];
@@ -246,7 +280,8 @@ function ScorePanel({ tab }: { tab: "Karne" | "Lider" }) {
             })}
           </ul>
           <p className="text-xs text-muted-foreground">
-            İsabet tek başına kâr demek değildir; birim her tahmine 1 birimle hesaplanır.
+            İsabet tek başına kâr demek değildir; birim her tahmine 1 birimle hesaplanır. Yüzde en
+            az 10 sonuçta yazılır.
           </p>
         </>
       )}
