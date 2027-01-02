@@ -160,9 +160,15 @@ export function StormPicks() {
                     {num(p.oran, 2)}
                   </p>
                   <span className="shrink-0 rounded-md bg-primary px-2 py-1 text-sm font-bold text-primary-foreground">
-                    %{num(p.olasilik, 1)}
+                    {p.olasilik >= 70 ? "Güçlü" : "Orta"} %{num(p.olasilik, 1)}
                   </span>
                 </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Alt oran sınırı {num(100 / p.olasilik, 2)}
+                  {p.oran < 100 / p.olasilik && (
+                    <span className="ml-2 font-bold text-destructive">oran düşük</span>
+                  )}
+                </p>
                 {p.pazarlar && (
                   <details className="mt-3">
                     <summary className="flex cursor-pointer items-center gap-2 text-xs font-bold text-brand">
