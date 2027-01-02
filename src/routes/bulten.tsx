@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, Fragment } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Button } from "@/components/ui/button";
+import { matchStatus, STATUS_TABS, type MatchStatus } from "@/lib/match-status";
 import { Absences } from "@/components/site/Absences";
 import { StormReport, type Grafik } from "@/components/site/StormReport";
 import { useSlip } from "@/hooks/use-slip";
@@ -89,10 +90,17 @@ function BultenPage() {
   const [leagues, setLeagues] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [finished, setFinished] = useState(false);
+  const [status, setStatus] = useState<MatchStatus>("baslamadi");
+  const [now, setNow] = useState(() => Date.now());
   const [shown, setShown] = useState(PAGE);
   const [retry, setRetry] = useState(0);
   const { selections, clear } = useSlip();
+
+  // Saati gelen maç, sayfa açıkken de "Devam eden"e geçsin (sunucuya istek atmaz).
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     get<League[]>("/lig-listesi")
@@ -127,11 +135,12 @@ function BultenPage() {
 
   const league = (m: Match) => leagues[String(m.lig_kodu)] ?? "Lig";
   const q = query.trim().toLocaleLowerCase("tr-TR");
-  const list = (matches ?? []).filter(
-    (m) =>
-      (finished || !m.bitti) &&
-      (!q || `${m.ev} ${m.dep} ${league(m)}`.toLocaleLowerCase("tr-TR").includes(q)),
+  const found = (matches ?? []).filter(
+    (m) => !q || `${m.ev} ${m.dep} ${league(m)}`.toLocaleLowerCase("tr-TR").includes(q),
   );
+  const list = found.filter((m) => matchStatus(m, now) === status);
+  // Biten ve devam edenlerde en son başlayan üstte
+  if (status !== "baslamadi") list.reverse();
 
   return (
     <>
@@ -149,7 +158,7 @@ function BultenPage() {
               variant={offset === i - 1 ? "default" : "outline"}
               onClick={() => {
                 setOffset(i - 1);
-                setFinished(i === 0);
+                setStatus(i === 0 ? "bitti" : "baslamadi");
               }}
             >
               {label}
@@ -166,14 +175,31 @@ function BultenPage() {
           aria-label="Takım veya lig ara"
           className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"
         />
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={finished}
-            onChange={(e) => setFinished(e.target.checked)}
-          />
-          Biten maçları göster
-        </label>
+        <div
+          role="tablist"
+          aria-label="Maç durumu"
+          className="grid grid-cols-3 gap-1 rounded-lg border border-border p-1"
+        >
+          {STATUS_TABS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={status === key}
+              onClick={() => {
+                setStatus(key);
+                setShown(PAGE);
+              }}
+              className={cn(
+                "rounded-md py-2 text-xs font-bold",
+                status === key ? "bg-primary text-primary-foreground" : "text-muted-foreground",
+              )}
+            >
+              {label}
+              {matches && ` (${found.filter((m) => matchStatus(m, now) === key).length})`}
+            </button>
+          ))}
+        </div>
 
         {error && (
           <div className="space-y-2">
@@ -189,7 +215,16 @@ function BultenPage() {
           </div>
         )}
         {!matches && !error && <p className="text-sm text-muted-foreground">Yükleniyor…</p>}
-        {matches && <p className="text-sm text-muted-foreground">{list.length} maç</p>}
+        {matches && (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">
+              {list.length === 0 ? "Bu bölümde maç yok." : `${list.length} maç`}
+            </p>
+            <Button variant="ghost" size="sm" onClick={() => setRetry((n) => n + 1)}>
+              Yenile
+            </Button>
+          </div>
+        )}
 
         <ul className="space-y-3">
           {list.slice(0, shown).map((m) => (
@@ -236,7 +271,8 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
   const { selections, toggle: pick } = useSlip();
   const chosen = selections.find((x) => x.match.id === m.id)?.key;
   // Kupona yalnız başlamamış maç eklenir
-  const open_ = !m.bitti && !m.skor && new Date(m.tarih).getTime() > Date.now();
+  const state = matchStatus(m, Date.now());
+  const open_ = state === "baslamadi";
 
   const oddButton = (label: string, k: string) => {
     const value = odd(odds, k);
@@ -285,6 +321,11 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
     <li className="rounded-xl border border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">
         {time(m.tarih)} · {league}
+        {state === "devam" && (
+          <span className="ml-2 rounded-full border border-primary px-2 font-bold text-brand">
+            Başladı
+          </span>
+        )}
       </p>
       <p className="mt-1 font-bold text-foreground">
         {m.ev} {m.skor ? `${m.skor[0]}-${m.skor[1]}` : "–"} {m.dep}
@@ -292,7 +333,13 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
       {odds ? (
         <>
           <p className="mt-2 text-xs text-muted-foreground">
-            {!m.kapanis ? "Açılış oranı" : m.bitti ? "Kapanış oranı" : "Güncel oran"}
+            {state === "devam"
+              ? "Maç öncesi son oran · skor maç bitince gelir"
+              : !m.kapanis
+                ? "Açılış oranı"
+                : m.bitti
+                  ? "Kapanış oranı"
+                  : "Güncel oran"}
           </p>
           <div className="mt-1 flex flex-wrap justify-center gap-1">
             {COLUMNS.map(([label, k], i) => (
