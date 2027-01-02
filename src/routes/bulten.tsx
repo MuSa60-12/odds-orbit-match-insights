@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Absences } from "@/components/site/Absences";
@@ -293,10 +293,14 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
             {!m.kapanis ? "Açılış oranı" : m.bitti ? "Kapanış oranı" : "Güncel oran"}
           </p>
           <div className="mt-1 flex flex-wrap justify-center gap-1">
-            {COLUMNS.map(([label, k]) => (
-              <div key={k} className={cn(ODD_CELL, "sm:w-[calc((100%-1.5rem)/7)]")}>
-                {oddButton(label, k)}
-              </div>
+            {COLUMNS.map(([label, k], i) => (
+              <Fragment key={k}>
+                {/* telefonda MS 1-X-2 tek başına bir satır */}
+                {i === 3 && <div aria-hidden className="-mt-1 h-0 basis-full sm:hidden" />}
+                <div className={cn(ODD_CELL, "sm:w-[calc((100%-1.5rem)/7)]")}>
+                  {oddButton(label, k)}
+                </div>
+              </Fragment>
             ))}
           </div>
           {open_ && (
