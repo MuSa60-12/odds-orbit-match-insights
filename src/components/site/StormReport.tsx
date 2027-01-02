@@ -234,15 +234,25 @@ function Decisions({ items }: { items: Karar[] }) {
   return (
     <>
       <p className="text-sm font-bold">Storm kararı</p>
-      <div className="grid grid-cols-3 gap-1.5">
+      <ul className="rounded-2xl bg-secondary px-3">
         {items.map((k) => (
-          <div key={k.kod} className="min-w-0 rounded-lg border border-border p-2 text-xs">
-            <p className="text-muted-foreground">{k.pazar}</p>
-            <p className="truncate font-bold">{k.secim}</p>
-            <p className="font-bold text-brand">%{num(k.olasilik)}</p>
-          </div>
+          <li
+            key={k.kod}
+            className="flex items-center justify-between gap-3 border-b border-border py-2 last:border-0"
+          >
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-bold">{k.secim}</span>
+              <span className="block text-[11px] text-muted-foreground">{k.pazar}</span>
+            </span>
+            <span className="shrink-0 text-right">
+              <span className="block text-lg font-bold text-brand">%{num(k.olasilik)}</span>
+              <span className="block text-[11px] text-muted-foreground">
+                {k.olasilik >= 70 ? "güçlü" : k.olasilik >= 60 ? "orta" : "zayıf"}
+              </span>
+            </span>
+          </li>
         ))}
-      </div>
+      </ul>
     </>
   );
 }

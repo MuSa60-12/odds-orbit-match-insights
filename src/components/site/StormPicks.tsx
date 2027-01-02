@@ -150,10 +150,10 @@ export function StormPicks() {
                   </span>
                 </div>
                 {p.pazarlar && (
-                  <div className="mt-3 border-t border-border pt-2">
-                    <p className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                  <details className="mt-3">
+                    <summary className="flex cursor-pointer items-center gap-2 text-xs font-bold text-brand">
                       <StormIcon size="size-7" /> Olası sonuçlar
-                    </p>
+                    </summary>
                     {p.pazarlar.map((t) => (
                       <div key={t.pazar} className="mt-2 text-xs text-foreground">
                         <p className="flex justify-between gap-2">
@@ -171,7 +171,7 @@ export function StormPicks() {
                         </div>
                       </div>
                     ))}
-                  </div>
+                  </details>
                 )}
                 <p className="mt-2 text-xs text-muted-foreground">
                   Sinyal uyumu {p.uyum} ({p.sinyal_sayisi} sinyal) · benzer maç {p.benzer_mac}
@@ -185,7 +185,7 @@ export function StormPicks() {
             ))}
           </ul>
           <p className="text-xs text-muted-foreground">
-            İstatistiksel özettir, kesin tahmin değildir. Başarı oranı henüz ölçülmedi.
+            İstatistiksel özettir, kesin tahmin değildir. Sonuçlar Karne sekmesinde.
           </p>
         </>
       )}
