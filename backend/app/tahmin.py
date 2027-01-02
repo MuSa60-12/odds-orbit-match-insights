@@ -153,12 +153,24 @@ def _bitir(s):
                 yuzde=round(100 * s["kazandi"] / n, 1) if n >= MIN_ORNEK else None)
 
 
+TR = timezone(timedelta(hours=3))
+GUCLU, ORTA = 70, 60     # guven seviyesi esikleri (olasilik yuzdesi)
+
+
+def seviye(olasilik):
+    p = float(olasilik or 0)
+    return "Güçlü" if p >= GUCLU else "Orta" if p >= ORTA else None
+
+
 def karne(satirlar, simdi=None):
     """satirlar: mac tarihine gore eskiden yeniye tahmin + skor satirlari."""
     simdi = simdi or datetime.now(timezone.utc)
     toplam = {m: _sayac() for m in MOTORLAR}
     pazar = {m: {} for m in MOTORLAR}
     liste = {m: [] for m in MOTORLAR}
+    seviyeler = {m: {"Güçlü": _sayac(), "Orta": _sayac()} for m in MOTORLAR}
+    dun = {m: _sayac() for m in MOTORLAR}
+    dunku = (simdi.astimezone(TR) - timedelta(days=1)).date()
     for r in satirlar:
         m = r["motor"]
         if m not in toplam:
@@ -168,6 +180,12 @@ def karne(satirlar, simdi=None):
             continue
         _isle(toplam[m], d, r["oran"])
         _isle(pazar[m].setdefault(r["pazar"], _sayac()), d, r["oran"])
+        sv = seviye(r.get("olasilik"))
+        if sv:
+            _isle(seviyeler[m][sv], d, r["oran"])
+        tarih = r["tarih"] if r["tarih"].tzinfo else r["tarih"].replace(tzinfo=timezone.utc)
+        if tarih.astimezone(TR).date() == dunku:
+            _isle(dun[m], d, r["oran"])
         liste[m].append({
             "tarih": r["tarih"].isoformat(), "ev": r["ev_ad"], "dep": r["dep_ad"],
             "pazar": r["pazar"], "secim": r["secim"],
@@ -180,6 +198,8 @@ def karne(satirlar, simdi=None):
             son=[x["durum"] == "kazandi" for x in liste[m] if x["durum"] != "bekliyor"][-20:],
             pazarlar=[dict(_bitir(s), pazar=ad) for ad, s in sorted(pazar[m].items())],
             liste=liste[m][-20:][::-1],
+            seviyeler=[dict(_bitir(s), ad=ad) for ad, s in seviyeler[m].items()],
+            dun=_bitir(dun[m]),
         )
         for m in MOTORLAR
     }
@@ -188,7 +208,7 @@ def karne(satirlar, simdi=None):
 def karne_satirlari(c, gun=0):
     kosul = " where m.tarih > now() - make_interval(days => %s)" if gun else ""
     return c.execute(
-        "select t.motor, t.kod, t.pazar, t.secim, t.secim_no, t.oran, m.tarih, m.ev_ad, m.dep_ad, "
+        "select t.motor, t.kod, t.pazar, t.secim, t.secim_no, t.oran, t.olasilik, m.tarih, m.ev_ad, m.dep_ad, "
         "m.skor_ev, m.skor_dep, m.iy_ev, m.iy_dep from tahminler t "
         "join matches m on m.id = t.mac_id" + kosul + " order by m.tarih, t.mac_id, t.kod",
         [gun] if gun else [],
