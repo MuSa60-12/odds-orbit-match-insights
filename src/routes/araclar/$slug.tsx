@@ -4,7 +4,7 @@ import { OddsMovers } from "@/components/site/OddsMovers";
 import { PageHeader } from "@/components/site/PageHeader";
 import { OpenCloseList } from "@/components/site/OpenCloseList";
 import { StandingsPanel } from "@/components/site/StandingsPanel";
-import { StormPicks } from "@/components/site/StormPicks";
+import { StormHub } from "@/components/site/StormHub";
 import { ToolCard } from "@/components/site/ToolCard";
 import { BRAND, getCategory, getTool, toolsOf } from "@/data/site";
 
@@ -78,7 +78,7 @@ function Page() {
 
       <section className="mx-auto w-full max-w-4xl px-4 py-14 sm:px-6">
         {tool.slug === "model-tahminleri" ? (
-          <StormPicks />
+          <StormHub />
         ) : tool.slug === "puan-durumlari" ? (
           <StandingsPanel />
         ) : tool.slug === "acilis-kapanis" ? (
