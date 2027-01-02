@@ -1,4 +1,10 @@
-import { createFileRoute, Link, notFound, type ErrorComponentProps } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  notFound,
+  redirect,
+  type ErrorComponentProps,
+} from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { OddsMovers } from "@/components/site/OddsMovers";
 import { PageHeader } from "@/components/site/PageHeader";
@@ -10,6 +16,7 @@ import { BRAND, getCategory, getTool, toolsOf } from "@/data/site";
 
 export const Route = createFileRoute("/araclar/$slug")({
   loader: ({ params }) => {
+    if (params.slug === "gunun-tahminleri") throw redirect({ to: "/tahminler" });
     const tool = getTool(params.slug);
     if (!tool) throw notFound();
     return { title: tool.title, description: tool.description };

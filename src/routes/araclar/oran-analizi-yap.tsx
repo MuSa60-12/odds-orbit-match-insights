@@ -4,13 +4,6 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { PageHeader } from "@/components/site/PageHeader";
 import { StageToggle } from "@/components/site/StageToggle";
 import { useHistory } from "@/lib/real-data";
@@ -31,7 +24,9 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/araclar/oran-analizi-yap")({
-  validateSearch: (s: Record<string, unknown>): { market?: string; oran?: number; asama?: string } => {
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { market?: string; oran?: number; asama?: string } => {
     const market = s["market"];
     const oran = typeof s["oran"] === "number" ? s["oran"] : Number(s["oran"]);
     return {
@@ -47,7 +42,6 @@ export const Route = createFileRoute("/araclar/oran-analizi-yap")({
     ),
   component: Page,
 });
-
 
 function Page() {
   const search = Route.useSearch();
@@ -107,20 +101,24 @@ function Page() {
             <Label>Oran türü</Label>
             <StageToggle value={stage} onChange={setStage} className="w-full sm:w-72" />
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="market">Market</Label>
-            <Select value={market} onValueChange={(v) => isMarketKey(v) && setMarket(v)}>
-              <SelectTrigger id="market" className="h-11 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MARKETS.map((m) => (
-                  <SelectItem key={m.key} value={m.key}>
-                    {m.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid gap-2 sm:col-span-3">
+            <Label>Market</Label>
+            <div role="group" aria-label="Market" className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+              {MARKETS.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  aria-pressed={market === m.key}
+                  onClick={() => setMarket(m.key)}
+                  className={cn(
+                    "min-h-11 rounded-lg px-2 text-xs font-bold",
+                    market === m.key ? "bg-primary text-primary-foreground" : "bg-secondary",
+                  )}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="grid gap-2">
             <Label htmlFor="oran">{stageLabel(stage)} Oranı</Label>
@@ -159,7 +157,9 @@ function Page() {
                 <h2 className="font-display text-3xl font-bold text-card-foreground">
                   {marketOf(activeMarket).short}{" "}
                   <span className="text-brand">{formatOdd(activeOdd)}</span> için sonuçlar{" "}
-                  <span className="text-base font-semibold text-muted-foreground">({stageName})</span>
+                  <span className="text-base font-semibold text-muted-foreground">
+                    ({stageName})
+                  </span>
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {stageName} oranı {formatOdd(result.low)} – {formatOdd(result.high)} arasında olan{" "}
@@ -194,7 +194,10 @@ function Page() {
                           aria-valuemax={100}
                           className="h-2.5 overflow-hidden rounded-full bg-muted"
                         >
-                          <div className="h-full rounded-full bg-primary" style={{ width: `${r.pct}%` }} />
+                          <div
+                            className="h-full rounded-full bg-primary"
+                            style={{ width: `${r.pct}%` }}
+                          />
                         </div>
                         <div className="w-24 text-right">
                           <span className="font-mono text-sm font-bold tabular-nums text-card-foreground">
