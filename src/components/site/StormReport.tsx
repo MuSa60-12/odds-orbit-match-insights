@@ -1,3 +1,5 @@
+import { useState, type ReactNode } from "react";
+
 export type Grafik = {
   benzer: Yuzde | null;
   lig: Yuzde | null;
@@ -154,7 +156,7 @@ export function FormSection({ form }: { form: FormBilgisi }) {
 
 const marketName = (p: Pazar) => (p.cizgi ? `${p.ad} (${p.cizgi.replace(".", ",")})` : p.ad);
 
-function AllMarkets({ markets }: { markets: Pazar[] }) {
+function TopPicks({ markets }: { markets: Pazar[] }) {
   // Çifte şans doğası gereği yüksek çıkar; öne çıkanlara alınmaz.
   const top = markets
     .filter((p) => p.ad !== "Çifte Şans")
@@ -180,67 +182,64 @@ function AllMarkets({ markets }: { markets: Pazar[] }) {
           </ul>
         </>
       )}
-      <details>
-        <summary className="cursor-pointer text-sm font-bold text-brand">
-          Tüm pazarlar ({markets.length})
-        </summary>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Piyasa: orandan marjı ayıklanmış olasılık. Storm: form ve arşivle birlikte; “–” olan yerde
-          yalnızca piyasa verisi var.
-        </p>
-        <div className="mt-2 space-y-1">
-          {markets.map((p, i) => (
-            <details key={i} className="rounded-lg border border-border p-2 text-xs">
-              <summary className="cursor-pointer">
-                {marketName(p)}: <b>{p.secim}</b>{" "}
-                <b className="text-brand">%{num(p.storm ?? p.piyasa)}</b>
-              </summary>
-              <table className="mt-2 w-full tabular-nums">
-                <thead className="text-muted-foreground">
-                  <tr>
-                    <th className="text-left font-normal">Seçim</th>
-                    <th className="text-right font-normal">Oran</th>
-                    <th className="text-right font-normal">Piyasa</th>
-                    <th className="text-right font-normal">Storm</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {p.secenekler.map((o) => (
-                    <tr key={o.ad} className={o.ad === p.secim ? "font-bold" : ""}>
-                      <td>{o.ad}</td>
-                      <td className="text-right">{num(o.oran, 2)}</td>
-                      <td className="text-right">%{num(o.piyasa)}</td>
-                      <td className="text-right">{o.storm === null ? "–" : `%${num(o.storm)}`}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
-          ))}
-        </div>
-      </details>
     </>
+  );
+}
+
+function AllMarkets({ markets }: { markets: Pazar[] }) {
+  return (
+    <details>
+      <summary className="cursor-pointer text-sm font-bold text-brand">
+        Tüm pazarlar ({markets.length})
+      </summary>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Piyasa: orandan marjı ayıklanmış olasılık. Storm: form ve arşivle birlikte; “–” olan yerde
+        yalnızca piyasa verisi var.
+      </p>
+      <div className="mt-2 space-y-1">
+        {markets.map((p, i) => (
+          <details key={i} className="rounded-lg border border-border p-2 text-xs">
+            <summary className="cursor-pointer">
+              {marketName(p)}: <b>{p.secim}</b>{" "}
+              <b className="text-brand">%{num(p.storm ?? p.piyasa)}</b>
+            </summary>
+            <table className="mt-2 w-full tabular-nums">
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th className="text-left font-normal">Seçim</th>
+                  <th className="text-right font-normal">Oran</th>
+                  <th className="text-right font-normal">Piyasa</th>
+                  <th className="text-right font-normal">Storm</th>
+                </tr>
+              </thead>
+              <tbody>
+                {p.secenekler.map((o) => (
+                  <tr key={o.ad} className={o.ad === p.secim ? "font-bold" : ""}>
+                    <td>{o.ad}</td>
+                    <td className="text-right">{num(o.oran, 2)}</td>
+                    <td className="text-right">%{num(o.piyasa)}</td>
+                    <td className="text-right">{o.storm === null ? "–" : `%${num(o.storm)}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        ))}
+      </div>
+    </details>
   );
 }
 
 function Decisions({ items }: { items: Karar[] }) {
   return (
     <>
-      <p className="text-sm font-bold">EVREN kararı</p>
-      <div className="grid grid-cols-2 gap-2">
+      <p className="text-sm font-bold">Storm kararı</p>
+      <div className="grid grid-cols-3 gap-1.5">
         {items.map((k) => (
           <div key={k.kod} className="min-w-0 rounded-lg border border-border p-2 text-xs">
             <p className="text-muted-foreground">{k.pazar}</p>
             <p className="truncate font-bold">{k.secim}</p>
             <p className="font-bold text-brand">%{num(k.olasilik)}</p>
-            <p className="mt-1 truncate text-muted-foreground">
-              Storm: {k.storm.secim} %{num(k.storm.olasilik)}
-            </p>
-            {k.gemini && (
-              <p className="truncate text-muted-foreground">
-                Gemini: {k.gemini.secim} %{num(k.gemini.olasilik)}
-              </p>
-            )}
           </div>
         ))}
       </div>
@@ -248,18 +247,23 @@ function Decisions({ items }: { items: Karar[] }) {
   );
 }
 
-/** Analizin görsel özeti: tahmin, form, H2H, piyasa/benzer/lig karşılaştırması. */
+const TABS = ["Yorum", "Form", "Oran"] as const;
+
+/** Analizin görsel özeti: karar hep üstte; yorum, form ve oran sekmelerde. */
 export function StormReport({
   grafik,
   opening,
   current,
   comment,
+  absences,
 }: {
   grafik: Grafik;
   opening: Odds;
   current: Odds;
   comment?: string;
+  absences?: ReactNode;
 }) {
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Yorum");
   const ms = implied(current, ["ms1", "msx", "ms2"]);
   const au = implied(current, ["au25_ust", "au25_alt"]);
   const kg = implied(current, ["kg_var", "kg_yok"]);
@@ -285,7 +289,6 @@ export function StormReport({
   return (
     <div className="mt-3 space-y-3 text-foreground">
       {grafik.evren?.kararlar.length ? <Decisions items={grafik.evren.kararlar} /> : null}
-      {comment && <p className="whitespace-pre-line text-sm">{comment}</p>}
       {!grafik.evren && grafik.tahmin?.length ? (
         <>
           <p className="text-sm font-bold">Storm olası sonuçlar</p>
@@ -300,50 +303,76 @@ export function StormReport({
           </div>
         </>
       ) : null}
-      {grafik.pazarlar?.length ? <AllMarkets markets={grafik.pazarlar} /> : null}
-      {grafik.form && <FormSection form={grafik.form} />}
-      <p className="text-sm font-bold">Piyasa, benzer maçlar, lig</p>
-      <div className="flex flex-wrap gap-3 text-xs">
-        {sources.map(([name, color]) => (
-          <span key={name} className="flex items-center gap-1">
-            <span className={`size-3 rounded-sm ${color}`} /> {name}
-          </span>
+      <div role="tablist" className="grid grid-cols-3 gap-1 rounded-lg border border-border p-1">
+        {TABS.map((name) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            aria-selected={tab === name}
+            onClick={() => setTab(name)}
+            className={`rounded-md py-2 text-sm font-bold ${tab === name ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+          >
+            {name}
+          </button>
         ))}
       </div>
-      {rows.map(([label, values]) => (
-        <div key={label} className="rounded-lg border border-border p-2">
-          <p className="text-xs font-bold">{label}</p>
-          {values.map((v, i) => (
-            <div key={i} className="mt-1 flex items-center gap-2">
-              <div className="h-2 flex-1 rounded bg-muted">
-                <div className={`h-2 rounded ${sources[i]![1]}`} style={{ width: `${v ?? 0}%` }} />
-              </div>
-              <span className="w-10 text-right text-xs tabular-nums">
-                {v === undefined ? "–" : `%${num(v)}`}
-              </span>
-            </div>
+      <div role="tabpanel" hidden={tab !== "Yorum"} className="space-y-3">
+        {comment && <p className="whitespace-pre-line text-sm">{comment}</p>}
+        {grafik.pazarlar?.length ? <TopPicks markets={grafik.pazarlar} /> : null}
+      </div>
+      <div role="tabpanel" hidden={tab !== "Form"} className="space-y-3">
+        {grafik.form && <FormSection form={grafik.form} />}
+        {absences}
+      </div>
+      <div role="tabpanel" hidden={tab !== "Oran"} className="space-y-3">
+        <p className="text-sm font-bold">Piyasa, benzer maçlar, lig</p>
+        <div className="flex flex-wrap gap-3 text-xs">
+          {sources.map(([name, color]) => (
+            <span key={name} className="flex items-center gap-1">
+              <span className={`size-3 rounded-sm ${color}`} /> {name}
+            </span>
           ))}
         </div>
-      ))}
-      <div className="grid grid-cols-3 gap-2 text-center text-xs">
-        {moves.map(([label, key]) => {
-          const a = Number(opening?.[key]);
-          const c = Number(current?.[key]);
-          if (!(a > 1 && c > 1)) return null;
-          const d = (100 * (c - a)) / a;
-          return (
-            <div key={key} className="rounded-lg border border-border p-2">
-              <p className="text-muted-foreground">{label} oran hareketi</p>
-              <p>
-                {num(a, 2)} → <b>{num(c, 2)}</b>
-              </p>
-              <p className={`font-bold ${d < 0 ? "text-down" : "text-up"}`}>
-                {d < 0 ? "▼" : "▲"} %{num(Math.abs(d))}
-              </p>
-            </div>
-          );
-        })}
+        {rows.map(([label, values]) => (
+          <div key={label} className="rounded-lg border border-border p-2">
+            <p className="text-xs font-bold">{label}</p>
+            {values.map((v, i) => (
+              <div key={i} className="mt-1 flex items-center gap-2">
+                <div className="h-2 flex-1 rounded bg-muted">
+                  <div
+                    className={`h-2 rounded ${sources[i]![1]}`}
+                    style={{ width: `${v ?? 0}%` }}
+                  />
+                </div>
+                <span className="w-10 text-right text-xs tabular-nums">
+                  {v === undefined ? "–" : `%${num(v)}`}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+        <div className="grid grid-cols-3 gap-2 text-center text-xs">
+          {moves.map(([label, key]) => {
+            const a = Number(opening?.[key]);
+            const c = Number(current?.[key]);
+            if (!(a > 1 && c > 1)) return null;
+            const d = (100 * (c - a)) / a;
+            return (
+              <div key={key} className="rounded-lg border border-border p-2">
+                <p className="text-muted-foreground">{label} oran hareketi</p>
+                <p>
+                  {num(a, 2)} → <b>{num(c, 2)}</b>
+                </p>
+                <p className={`font-bold ${d < 0 ? "text-down" : "text-up"}`}>
+                  {d < 0 ? "▼" : "▲"} %{num(Math.abs(d))}
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </div>
+      {grafik.pazarlar?.length ? <AllMarkets markets={grafik.pazarlar} /> : null}
     </div>
   );
 }
