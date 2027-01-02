@@ -255,7 +255,9 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
         )}
       >
         <span className={cn("block text-[10px]", !active && "text-muted-foreground")}>{label}</span>
-        <span className={cn("block text-[13px] font-bold", !active && "text-foreground")}>{value}</span>
+        <span className={cn("block text-[13px] font-bold", !active && "text-foreground")}>
+          {value}
+        </span>
       </button>
     );
   };
@@ -344,15 +346,15 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
               </Link>
             </Button>
           )}
-          {open && <Absences macId={m.id} home={m.ev} away={m.dep} />}
+          {open && !grafik && <Absences macId={m.id} home={m.ev} away={m.dep} />}
           {open && grafik ? (
-            <>
-              <StormReport grafik={grafik} opening={m.acilis} current={odds} comment={note} />
-              <details className="mt-3 text-sm text-foreground">
-                <summary className="cursor-pointer font-bold text-brand">Ayrıntılı rapor</summary>
-                <p className="mt-2 whitespace-pre-line">{text}</p>
-              </details>
-            </>
+            <StormReport
+              grafik={grafik}
+              opening={m.acilis}
+              current={odds}
+              comment={note}
+              absences={<Absences macId={m.id} home={m.ev} away={m.dep} />}
+            />
           ) : (
             open && <p className="mt-3 whitespace-pre-line text-sm text-foreground">{text}</p>
           )}
