@@ -75,6 +75,9 @@ const COLUMNS = [
   ["KG Yok", "kg_yok"],
 ] as const;
 
+// Tüm oran kutuları aynı boyda: satırda dört kutuluk yer, eksik satır ortalanır.
+const ODD_CELL = "grid w-[calc(25%-0.1875rem)]";
+
 // Kapalı kartta zaten görünen oranlar "Diğer oranlar"da tekrar edilmez.
 const EXTRA_MARKETS = MARKETS.filter((market) =>
   market.keys.some((k) => !COLUMNS.some(([, shown]) => shown === k)),
@@ -247,12 +250,12 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
         aria-label={`${m.ev} – ${m.dep} ${label} oranını kupona ekle`}
         onClick={() => pick(m, k)}
         className={cn(
-          "rounded-md border py-0.5 text-center leading-tight",
+          "rounded-md border py-px text-center leading-tight",
           active ? "border-primary bg-primary text-primary-foreground" : "border-border",
         )}
       >
-        <span className={cn("block text-[11px]", !active && "text-muted-foreground")}>{label}</span>
-        <span className={cn("block text-sm font-bold", !active && "text-foreground")}>{value}</span>
+        <span className={cn("block text-[10px]", !active && "text-muted-foreground")}>{label}</span>
+        <span className={cn("block text-[13px] font-bold", !active && "text-foreground")}>{value}</span>
       </button>
     );
   };
@@ -277,7 +280,7 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
   }
 
   return (
-    <li className="rounded-xl border border-border bg-card p-4">
+    <li className="rounded-xl border border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">
         {time(m.tarih)} · {league}
       </p>
@@ -289,9 +292,9 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
           <p className="mt-2 text-xs text-muted-foreground">
             {!m.kapanis ? "Açılış oranı" : m.bitti ? "Kapanış oranı" : "Güncel oran"}
           </p>
-          <div className="mt-1 grid grid-cols-12 gap-1.5 sm:grid-cols-7">
-            {COLUMNS.map(([label, k], i) => (
-              <div key={k} className={cn("grid sm:col-span-1", i < 3 ? "col-span-4" : "col-span-3")}>
+          <div className="mt-1 flex flex-wrap justify-center gap-1">
+            {COLUMNS.map(([label, k]) => (
+              <div key={k} className={cn(ODD_CELL, "sm:w-[calc((100%-1.5rem)/7)]")}>
                 {oddButton(label, k)}
               </div>
             ))}
@@ -310,15 +313,20 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
                 EXTRA_MARKETS.map((market) => (
                   <div key={market.name} className="mt-2">
                     <p className="text-xs text-muted-foreground">{market.name}</p>
-                    <div className="mt-1 grid grid-cols-3 gap-1.5">
-                      {market.keys.map((k, i) => oddButton(market.options[i] ?? k, k))}
+                    <div className="mt-1 flex flex-wrap justify-center gap-1">
+                      {market.keys.map((k, i) => (
+                        <div key={k} className={ODD_CELL}>
+                          {oddButton(market.options[i] ?? k, k)}
+                        </div>
+                      ))}
                     </div>
                   </div>
                 ))}
             </>
           )}
           <Button
-            className="mt-3 w-full font-bold"
+            className="mt-2 w-full font-bold"
+            size="sm"
             variant={open ? "default" : "outline"}
             aria-expanded={open}
             onClick={() => void toggle()}
@@ -326,7 +334,7 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
             Analiz
           </Button>
           {open && (
-            <Button asChild variant="outline" className="mt-2 w-full font-bold">
+            <Button asChild size="sm" variant="outline" className="mt-2 w-full font-bold">
               <Link to="/simulasyon" search={{ mac: m.id }}>
                 Simülasyon
               </Link>
