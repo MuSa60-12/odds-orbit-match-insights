@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.tahmin import favori, karne, tuttu
+from app.tahmin import favori, karne, tuttu, TR
 
 SIMDI = datetime(2026, 12, 28, 12, tzinfo=timezone.utc)
 
@@ -34,6 +34,17 @@ class TahminTest(unittest.TestCase):
         self.assertEqual((k["kazandi"], k["kaybetti"], k["bekleyen"]), (1, 1, 1))
         self.assertEqual((k["kar"], k["yuzde"], k["son"]), (-0.5, None, [True, False]))
         self.assertIsNone(k["liste"][0]["skor"])
+
+    def test_seviye_ve_dun(self):
+        guclu = dict(satir(26), olasilik=72)
+        orta = dict(satir(5, skor=(0, 1)), olasilik=60)
+        k = karne([guclu, orta], SIMDI)["storm"]
+        g, o = k["seviyeler"]
+        self.assertEqual((g["kazandi"], o["kaybetti"]), (1, 1))
+        dunku = sum(
+            r["tarih"].astimezone(TR).date() == (SIMDI.astimezone(TR) - timedelta(days=1)).date()
+            for r in (guclu, orta))
+        self.assertEqual(k["dun"]["kazandi"] + k["dun"]["kaybetti"], dunku)
 
     def test_favori(self):
         self.assertEqual(favori([2.0, 4.0, 4.0]), (0, 50.0))
