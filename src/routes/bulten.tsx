@@ -72,7 +72,13 @@ const COLUMNS = [
   ["2,5 Alt", "au25_alt"],
   ["2,5 Üst", "au25_ust"],
   ["KG Var", "kg_var"],
+  ["KG Yok", "kg_yok"],
 ] as const;
+
+// Kapalı kartta zaten görünen oranlar "Diğer oranlar"da tekrar edilmez.
+const EXTRA_MARKETS = MARKETS.filter((market) =>
+  market.keys.some((k) => !COLUMNS.some(([, shown]) => shown === k)),
+);
 
 function BultenPage() {
   const [offset, setOffset] = useState(0);
@@ -241,12 +247,12 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
         aria-label={`${m.ev} – ${m.dep} ${label} oranını kupona ekle`}
         onClick={() => pick(m, k)}
         className={cn(
-          "rounded-md border py-1 text-center",
+          "rounded-md border py-0.5 text-center leading-tight",
           active ? "border-primary bg-primary text-primary-foreground" : "border-border",
         )}
       >
-        <span className={cn("block text-xs", !active && "text-muted-foreground")}>{label}</span>
-        <span className={cn("block font-bold", !active && "text-foreground")}>{value}</span>
+        <span className={cn("block text-[11px]", !active && "text-muted-foreground")}>{label}</span>
+        <span className={cn("block text-sm font-bold", !active && "text-foreground")}>{value}</span>
       </button>
     );
   };
@@ -283,8 +289,12 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
           <p className="mt-2 text-xs text-muted-foreground">
             {!m.kapanis ? "Açılış oranı" : m.bitti ? "Kapanış oranı" : "Güncel oran"}
           </p>
-          <div className="mt-1 grid grid-cols-3 gap-2 sm:grid-cols-6">
-            {COLUMNS.map(([label, k]) => oddButton(label, k))}
+          <div className="mt-1 grid grid-cols-12 gap-1.5 sm:grid-cols-7">
+            {COLUMNS.map(([label, k], i) => (
+              <div key={k} className={cn("grid sm:col-span-1", i < 3 ? "col-span-4" : "col-span-3")}>
+                {oddButton(label, k)}
+              </div>
+            ))}
           </div>
           {open_ && (
             <>
@@ -297,10 +307,10 @@ function MatchCard({ match: m, league }: { match: Match; league: string }) {
                 {more ? "Diğer oranları gizle" : "Diğer oranlar"}
               </button>
               {more &&
-                MARKETS.map((market) => (
+                EXTRA_MARKETS.map((market) => (
                   <div key={market.name} className="mt-2">
                     <p className="text-xs text-muted-foreground">{market.name}</p>
-                    <div className="mt-1 grid grid-cols-3 gap-2">
+                    <div className="mt-1 grid grid-cols-3 gap-1.5">
                       {market.keys.map((k, i) => oddButton(market.options[i] ?? k, k))}
                     </div>
                   </div>
